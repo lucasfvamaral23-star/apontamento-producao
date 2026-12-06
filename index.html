@@ -170,7 +170,7 @@ button.lnk{border:0;background:none;padding:0 4px;color:var(--nx);font-weight:50
   <button class="pri edit" id="bNew">Nova peça</button>
   <button class="edit" id="bImp">Importar programação</button>
   <button class="edit" id="bArq" title="Arquivo CSV no mesmo formato do “Exportar CSV” — aceita milhares de peças, com datas previstas e reais">Importar arquivo</button>
-  <input type="file" id="arq" accept=".csv,.txt,text/csv" hidden>
+  <input type="file" id="arq" accept=".csv,.txt,.xlsx,.xlsb,.xlsm,.xls" hidden>
   <button id="bExp">Exportar CSV</button>
  </div>
  <div id="status" class="note"></div>
@@ -422,10 +422,36 @@ function parseCSV(tx){tx=tx.replace(/^﻿/,"");const first=tx.slice(0,tx.indexOf
 async function bulkPut(list,prog){
  if(sb){for(let i=0;i<list.length;i+=500){const ch=list.slice(i,i+500).map(([id,d])=>({id,...row(d)}));const {error}=await sb.from("pecas").upsert(ch);if(error)throw error;prog(Math.min(i+500,list.length))}await loadAll();return}
  const o=local.read();for(const [id,d] of list)o[id]=d;local.write(o);loadLocal()}
+/* Excel (.xlsx/.xlsb): aceita o formato do Exportar CSV ou o "Controle de Fabricação" (ITEM, JOB CARD, TAG SUP, CUTTING, FIT UP, WELD, NDT…) */
+const loadXL=()=>window.XLSX?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.onload=res;s.onerror=()=>rej(new Error("não foi possível carregar o leitor de Excel"));document.head.append(s)});
+const xd=v=>{if(v instanceof Date&&!isNaN(v))return pad(v.getDate())+"/"+pad(v.getMonth()+1)+"/"+v.getFullYear();if(typeof v==="number"&&v>30000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return pad(d.getUTCDate())+"/"+pad(d.getUTCMonth()+1)+"/"+d.getUTCFullYear()}const s=String(v??"").trim();return /^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(s)||isD(s)?s:""};
+async function readXL(f,msg){msg("Carregando leitor de Excel…");await loadXL();const buf=await f.arrayBuffer();
+ const names=XLSX.read(buf,{type:"array",bookSheets:true}).SheetNames.slice().sort((a,b)=>(/fabrica/i.test(nrm(b))-/fabrica/i.test(nrm(a))));
+ for(const nm of names){msg("Lendo aba "+nm+"…");const ws=XLSX.read(buf,{type:"array",sheets:[nm]}).Sheets[nm];if(!ws||!ws["!ref"])continue;
+  const r=ws["!ref"].split(":");if(r[1])ws["!ref"]=r[0]+":"+r[1].replace(/^[A-Z]+/,c=>c.length>2?"AZ":c);
+  const A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""});
+  for(let h=0;h<Math.min(40,A.length);h++){const H=A[h].map(nrm);
+   if(H.includes("codigo")&&H.includes("projeto"))return A.slice(h).map((x,i)=>i?x.map((v,j)=>/ (prev|real)$/.test(H[j]||"")?xd(v):String(v??"")):x.map(String));
+   const c=n=>H.indexOf(n);
+   if(c("tag sup")>=0&&c("cutting")>=0){
+    const title=A.slice(0,h).flat().map(String).find(s=>/p-?\d+/i.test(s))||"";const pm=title.match(/P-?\d+\s*\w*/i);
+    const prj=pm?pm[0].replace(/^P-?/i,"P-").replace(/\s+(\w+)$/,(m,w)=>" "+w.charAt(0)+w.slice(1).toLowerCase())+" – Suportes":(title||f.name);
+    const I={jc:c("job card"),tag:c("tag sup"),asm:c("assembly tag"),mod:c("modulo"),peso:c("total weight kg"),cut:c("cutting"),fit:c("fit up"),weld:c("weld"),ndt:c("ndt"),tipo:c("type"),sist:c("sistem paint"),paint:c("paint date"),rom:c("romaneio"),nf:c("nf"),dt:c("date"),rem:c("remark")};
+    const g=(x,k)=>I[k]>=0?x[I[k]]:"",sv=v=>{v=String(v??"").trim();return /^(#|-$|na$|none$)/i.test(v)?"":v};
+    const ST9=ST.map(([,n])=>n),hdr=["Cliente","Projeto","Programação","Código","Tipo","Descrição","Peso unit (kg)","Qtd"];ST9.forEach(n=>hdr.push(n+" prev",n+" real",n+" obs"));
+    const out=[hdr];
+    for(const x of A.slice(h+1)){const tag=sv(g(x,"tag"));if(!tag)continue;const jc=sv(g(x,"jc"));
+     const real={"Corte":xd(g(x,"cut")),"Montagem":xd(g(x,"fit")),"Solda":xd(g(x,"weld")),"Inspeção de solda":xd(g(x,"ndt")),"Jato e pintura":xd(g(x,"paint")),"Expedição":xd(g(x,"dt"))};
+     const ob=[sv(g(x,"rom"))?"Romaneio "+sv(g(x,"rom")):"",sv(g(x,"nf"))?"NF "+sv(g(x,"nf")):""].filter(Boolean).join(" · ");
+     const des=[sv(g(x,"asm")),sv(g(x,"mod")),sv(g(x,"tipo")),sv(g(x,"sist"))?"Sist. pintura "+sv(g(x,"sist")):"",sv(g(x,"rem"))].filter(Boolean).join(" · ");
+     const p=Number(g(x,"peso"));const line=[/^SAY/i.test(jc)?"Seatrium":"",prj,jc,tag,"Estrutura",des,isFinite(p)?String(p):"0","1"];
+     ST9.forEach(n=>line.push("",real[n]||"",n==="Expedição"&&real[n]?ob:""));out.push(line)}
+    return out}}}
+ throw new Error("não encontrei na planilha um cabeçalho reconhecido (Código/Projeto ou TAG SUP/CUTTING)")}
 $("bArq").onclick=()=>{$("arq").value="";$("arq").click()};
 $("arq").onchange=async()=>{const f=$("arq").files[0];if(!f)return;
  const st=$("status"),msg=m=>{st.textContent=m};
- try{msg("Lendo "+f.name+"…");const rows=parseCSV(await f.text());if(rows.length<2)throw new Error("arquivo vazio");
+ try{msg("Lendo "+f.name+"…");const rows=/\.(xlsx|xlsb|xlsm|xls)$/i.test(f.name)?await readXL(f,msg):parseCSV(await f.text());if(rows.length<2)throw new Error("arquivo vazio");
   const H=rows[0].map(nrm),ix=n=>H.indexOf(nrm(n)),ixa=(...ns)=>{for(const n of ns){const i=ix(n);if(i>=0)return i}return -1};
   const C={cli:ix("Cliente"),prj:ix("Projeto"),prg:ixa("Programação","Programacao"),cod:ixa("Código","Codigo"),tipo:ix("Tipo"),des:ixa("Descrição","Descricao"),peso:ixa("Peso unit (kg)","Peso (kg)","Peso"),qtd:ixa("Qtd","Quantidade")};
   if(C.cod<0||C.prj<0)throw new Error("o arquivo precisa das colunas Código e Projeto (use o mesmo cabeçalho do Exportar CSV)");
