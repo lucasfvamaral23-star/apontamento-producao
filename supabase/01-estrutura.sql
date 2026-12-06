@@ -68,6 +68,13 @@ create trigger ao_criar_usuario after insert on auth.users
 insert into public.perfis (id, nome)
   select id, split_part(email, '@', 1) from auth.users on conflict (id) do nothing;
 
+-- Acesso da API às tabelas (a segurança vem das regras RLS abaixo)
+grant usage on schema public to anon, authenticated;
+grant select on public.perfis, public.pecas, public.relatorios to authenticated;
+grant insert, update, delete on public.pecas to authenticated;
+grant insert on public.relatorios to authenticated;
+grant usage, select on sequence public.relatorios_id_seq to authenticated;
+
 -- ---------------- Regras de acesso (RLS) ----------------
 alter table public.perfis     enable row level security;
 alter table public.pecas      enable row level security;
