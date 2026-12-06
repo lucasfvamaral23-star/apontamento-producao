@@ -1,2 +1,54 @@
-# Apontamento-de-Produ-o
-Controle de Produção
+# Enigma Serviços | Apontamento de Produção
+
+App web de apontamento de produção (estruturas metálicas e spools), com:
+
+- Menus **Cliente → Projeto → Programação**
+- 9 etapas com data prevista e data real: Corte, Montagem, Inspeção Dimensional, Solda, Inspeção de Solda, Acabamento, Jato e Pintura, Inspeção de Pintura, Expedição
+- **Login**: o *apontador* registra; os *leitores* só visualizam
+- **Tempo real**: todo apontamento aparece na hora para todos que estão com o app aberto
+- Desenhos (PDF/imagem) guardados com acesso restrito
+- **Relatório gerencial** gravado pelo agente Claude, exibido no topo do app
+
+Hospedagem: **GitHub Pages** (site) + **Supabase** (banco, login, arquivos e tempo real), ambos no plano gratuito.
+
+---
+
+## Passo 1 — Supabase (banco e login)
+
+1. Crie uma conta em https://supabase.com e clique em **New project** (região: *South America (São Paulo)*). Anote a senha do banco num lugar seguro.
+2. Abra **SQL Editor → New query**, cole todo o conteúdo de `supabase/01-estrutura.sql` e clique em **Run**.
+3. (Opcional) Rode `supabase/03-exemplos.sql` para carregar as 12 peças de exemplo.
+4. **Authentication → Sign In / Providers → Email**: deixe o e-mail ativo e **desligue “Allow new users to sign up”** (só você cria os acessos).
+5. **Authentication → Users → Add user → Create new user**: crie o usuário do apontador e os dos leitores (marque *Auto Confirm User*).
+6. Edite e rode `supabase/02-definir-apontador.sql` para tornar o apontador quem registra as etapas.
+7. **Authentication → URL Configuration → Site URL**: coloque o endereço do GitHub Pages (Passo 2), para o link de “Esqueci a senha” funcionar.
+8. **Project Settings → API**: copie a **Project URL** e a **anon public key** (ou *publishable key*).
+
+## Passo 2 — GitHub Pages (site)
+
+1. Crie um repositório **público** no GitHub, por exemplo `apontamento-producao`.
+2. Envie todos os arquivos desta pasta (inclusive `.nojekyll`).
+3. Edite `config.js` com a Project URL e a anon key do Passo 1.
+4. **Settings → Pages → Build and deployment**: *Deploy from a branch*, branch `main`, pasta `/ (root)` → **Save**.
+5. Em 1–2 minutos o app fica em `https://SEU-USUARIO.github.io/apontamento-producao/`.
+
+> O repositório é público, mas **não contém dados nem senhas**: a anon key é pública por natureza e o acesso aos dados é controlado pelo login e pelas regras do banco (RLS).
+> **Nunca** coloque a *service_role / secret key* no `config.js`.
+
+## Acessos
+
+| Papel | O que faz | Como criar |
+|---|---|---|
+| Apontador | Registra etapas, cadastra/importa peças, envia desenhos | Add user + `02-definir-apontador.sql` |
+| Leitor | Vê tudo em tempo real e exporta CSV | Só Add user (todo usuário novo é leitor) |
+
+Para deixar a **visualização aberta sem login**, veja o comentário “LEITURA” em `01-estrutura.sql` e use `EXIGIR_LOGIN: false` no `config.js`.
+
+## Engenheiro de Planejamento (agente Claude)
+
+O agente **Engenheiro de Planejamento** lê as peças no Supabase, analisa atrasos, gargalos e previsão de expedição, grava o texto na tabela `relatorios` (aparece no app para todos, na hora) e pode enviar por e-mail. Ele roda em horários agendados (por turno) e sob demanda, quando você pedir no chat. Instruções em `agente/relatorio-gerencial.md`.
+
+## Limites do plano gratuito (conferir no site do Supabase)
+
+- Projeto gratuito é **pausado após ~7 dias sem nenhum acesso**; com uso diário, não pausa.
+- Banco de 500 MB e 1 GB de arquivos — sobra para milhares de peças e centenas de desenhos.
