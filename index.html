@@ -426,6 +426,7 @@ function render(){
   :`<div class="empty">${items.length?(base.length?"Nenhuma peça neste filtro.":"Nenhuma peça nesta seleção de cliente, projeto e programação."):"Nenhuma peça programada ainda. Use <b>Importar programação</b> para colar a lista do Excel, ou <b>Nova peça</b>."}</div>`;
  $("more").innerHTML=n>shown?`<button id="bMore">Mostrar mais (${n-shown} restantes)</button>`:"";
  const smp=items.filter(p=>p.exemplo).length;
+ dashRefresh();
  $("sampleBar").innerHTML=smp&&canW?`<div class="banner"><span>${smp} peças de exemplo foram carregadas para mostrar o funcionamento.</span><button id="bSmp">Remover exemplos</button></div>`:"";
 }
 
@@ -698,6 +699,7 @@ function dashHtml(base,escopo){
 @page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}
 body{margin:0;background:#e9eaf3;color:#0b0b3c;font:12px/1.4 Barlow,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .bar{position:sticky;top:0;z-index:5;background:#0b0b3c;color:#fff;padding:10px 20px;display:flex;gap:14px;align-items:center;font-size:14px}
+.lv{display:inline-flex;align-items:center;gap:6px;color:#9ff0b8}.lv i{width:8px;height:8px;border-radius:50%;background:#2ecc71;box-shadow:0 0 0 3px #2ecc7144;animation:pl 2s infinite}@keyframes pl{50%{opacity:.35}}
 .bar button{font:600 14px Barlow,sans-serif;padding:9px 20px;background:#e00000;color:#fff;border:0;border-radius:8px;cursor:pointer}
 .pg{width:281mm;min-height:194mm;margin:16px auto;background:#fff;padding:7mm 10mm 5mm;box-shadow:0 10px 30px #0b0b3c22;display:flex;flex-direction:column;gap:3mm;break-after:page;position:relative;overflow:hidden}
 .pg:last-child{break-after:auto}
@@ -763,12 +765,22 @@ ${hl(AW[monday(t)],"Semana atual · "+wLab(monday(t)))}
 <div class="card ch"><h2>Avanço físico por semana <small>% do peso total</small></h2>${svgBars(wBars.map(s=>fd(s)),wBars.map(s=>pct(AW[s].e,tot)),v=>pf(Math.round(v*10)/10),i=>pf(pct(AW[wBars[i]].e,tot))+" · "+kg(AW[wBars[i]].kg.solda||0)+" soldados",1000,165)}</div>
 <div class="card"><h2>Produção semanal por etapa <small>peso concluído na semana e nº de peças</small></h2>${perTable(wk,wLab,AW,PW)}</div>
 ${foot}</section></body></html>`}
-$("bDash").onclick=()=>{const q=$("q").value.trim().toLowerCase();
- const base=items.filter(p=>inCtx(p)&&(!q||[p.codigo,p.descricao,p.cliente,p.projeto,p.programacao].join(" ").toLowerCase().includes(q)));
- if(!base.length){toast("Nenhuma peça na seleção atual.");return}
+/* o dashboard aberto acompanha os dados: a cada baixa, importação ou edição (inclusive de outros usuários, pelo tempo real) ele é redesenhado */
+let dash=null,dashT=0;
+function dashBase(sc){return items.filter(p=>(!sc.cli||p.cliente===sc.cli)&&(!sc.prj||p.projeto===sc.prj)&&(!sc.prg||p.programacao===sc.prg)&&(!sc.q||[p.codigo,p.descricao,p.cliente,p.projeto,p.programacao].join(" ").toLowerCase().includes(sc.q)))}
+function dashSig(base){let n=0,w=0,h=0;for(const p of base){w+=wt(p);if(p.etapas)for(const k in p.etapas){const e=p.etapas[k]||{};const v=(e.real||"")+"|"+(e.prev||"");for(let i=0;i<v.length;i++)h=(h*31+v.charCodeAt(i))|0;n++}}return base.length+"|"+w.toFixed(1)+"|"+n+"|"+h}
+function dashDraw(force){if(!dash||!dash.w||dash.w.closed){dash=null;return}const w=dash.w;if(w.__imprimindo)return;
+ const base=dashBase(dash.sc),sig=dashSig(base);if(!force&&sig===dash.sig)return;dash.sig=sig;
+ const y=w.scrollY||0,hora=new Date().toLocaleTimeString("pt-BR");
+ let html=base.length?dashHtml(base,dash.escopo):`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Dashboard de avanço</title></head><body style="font:16px sans-serif;padding:24px">Nenhuma peça nesta seleção no momento.</body></html>`;
+ html=html.replace('</span></div>',' · <span class="lv"><i></i>Atualização automática · '+(force?"aberto":"atualizado")+' às '+hora+'</span></span></div>').replace('</body></html>','<script>addEventListener("beforeprint",()=>window.__imprimindo=1);addEventListener("afterprint",()=>window.__imprimindo=0)<\/script></body></html>');
+ w.document.open();w.document.write(html);w.document.close();try{w.scrollTo(0,y)}catch{}}
+function dashRefresh(){if(!dash)return;clearTimeout(dashT);dashT=setTimeout(()=>dashDraw(false),1200)}
+$("bDash").onclick=()=>{const q=$("q").value.trim().toLowerCase(),sc={cli:sel.cli,prj:sel.prj,prg:sel.prg,q};
+ if(!dashBase(sc).length){toast("Nenhuma peça na seleção atual.");return}
  const escopo=[sel.cli||"Todos os clientes",sel.prj||"Todos os projetos",sel.prg||"Todas as programações"].join(" › ")+(q?" · busca “"+q+"”":"");
  const w=window.open("","_blank");if(!w){toast("Libere as janelas pop-up deste site para abrir o dashboard.");return}
- try{w.document.open();w.document.write(dashHtml(base,escopo));w.document.close()}catch(x){w.close();toast("Não foi possível gerar o dashboard: "+(x&&x.message||x))}};
+ dash={w,sc,escopo,sig:""};try{dashDraw(true)}catch(x){dash=null;w.close();toast("Não foi possível gerar o dashboard: "+(x&&x.message||x))}};
 
 /* ---------- export ---------- */
 $("bExp").onclick=async()=>{const h=["Cliente","Projeto","Programação","Código","Tipo","Descrição","Peso unit (kg)","Qtd","Peso total (kg)"];ST.forEach(([,n])=>h.push(n+" prev",n+" real",n+" obs"));
