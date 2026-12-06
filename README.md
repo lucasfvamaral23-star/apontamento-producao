@@ -35,6 +35,15 @@ Hospedagem: **GitHub Pages** (site) + **Supabase** (banco, login, arquivos e tem
 > O repositório é público, mas **não contém dados nem senhas**: a anon key é pública por natureza e o acesso aos dados é controlado pelo login e pelas regras do banco (RLS).
 > **Nunca** coloque a *service_role / secret key* no `config.js`.
 
+## Importar em lote
+
+- **Importar programação**: cole linhas do Excel (uma programação por vez, só datas previstas).
+- **Importar arquivo**: escolha um `.csv`, `.xlsx` ou `.xlsb` com milhares de peças de uma vez. Aceita:
+  - o mesmo formato do **Exportar CSV** (Cliente, Projeto, Programação, Código… e, por etapa, `prev`, `real` e `obs`);
+  - a planilha **Controle de Fabricação** (ITEM, MODULO, JOB CARD, TAG SUP, Assembly TAG, Total Weight Kg, CUTTING, FIT UP, WELD, NDT, Paint date, Romaneio, NF, Date): CUTTING → Corte, FIT UP → Montagem, WELD → Solda, NDT → Inspeção de solda, Paint date → Jato e pintura, Date do romaneio → Expedição (romaneio e NF na observação). Cada JOB CARD vira uma programação.
+- Peças já existentes (mesmo código no mesmo projeto) são atualizadas, sem duplicar.
+- No modo demonstração os dados ficam no IndexedDB do navegador; na versão online são gravados no Supabase em lotes de 500.
+
 ## Acessos
 
 | Papel | O que faz | Como criar |
