@@ -117,6 +117,16 @@ button.lnk{border:0;background:none;padding:0 4px;color:var(--nx);font-weight:50
 .rep summary{cursor:pointer;font:700 18px/1.3 "Exo 2",sans-serif;color:light-dark(#00007f,#e9eafa)}
 .rep summary span{font:400 13px Barlow,sans-serif;color:var(--mut)}
 #repT{white-space:pre-wrap;margin-top:8px;max-width:90ch}
+#qrV{width:100%;max-height:46vh;background:#000;border-radius:8px;display:block;object-fit:cover}
+#qrP{display:grid;gap:10px}#qrP:empty{display:none}
+.qrcard{border:1px solid var(--line);border-left:4px solid var(--steel);border-radius:8px;padding:10px 12px;background:var(--card)}
+.qrcard .cd{font-size:22px}
+.qrst{display:flex;flex-wrap:wrap;gap:6px}
+.qrst button,.qrst span{min-height:36px;font-size:13px;padding:0 10px;display:inline-flex;align-items:center;border-radius:6px;border:1px solid var(--line)}
+.qrst span.done{background:var(--done);border-color:var(--done);color:var(--doneInk)}
+button.big{width:100%;min-height:58px;font-size:19px}
+.qrok{background:light-dark(#e7f7ec,#12361f);border:1px solid light-dark(#8fd3a4,#2f7a47);border-radius:8px;padding:8px 12px;font-weight:600}
+.chk{display:flex!important;align-items:center;gap:8px;font-weight:500!important}.chk input{min-height:0;width:20px;height:20px}
 @media(max-width:820px){
  .flow{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px}.st .bar{height:8px}.st .bar i{top:0;right:auto;height:100%!important;width:var(--p)}.st .nm{min-height:0}
  .hdr{display:none}
@@ -171,6 +181,8 @@ button.lnk{border:0;background:none;padding:0 4px;color:var(--nx);font-weight:50
   <button class="edit" id="bImp">Importar programação</button>
   <button class="edit" id="bArq" title="Arquivo CSV no mesmo formato do “Exportar CSV” — aceita milhares de peças, com datas previstas e reais">Importar arquivo</button>
   <input type="file" id="arq" accept=".csv,.txt,.xlsx,.xlsb,.xlsm,.xls" hidden>
+  <button class="pri edit" id="bQr" title="Dar baixa nas etapas lendo a etiqueta QR Code da peça com a câmera">Ler QR Code</button>
+  <button id="bEtq" title="Imprimir etiquetas QR Code das peças da seleção atual">Etiquetas QR</button>
   <button id="bExp">Exportar CSV</button>
  </div>
  <div id="status" class="note"></div>
@@ -252,6 +264,18 @@ button.lnk{border:0;background:none;padding:0 4px;color:var(--nx);font-weight:50
  <div class="df"><button type="button" id="impCan">Cancelar</button><button type="submit" class="pri" id="impOk">Importar</button></div>
 </form></dialog>
 
+<dialog id="dQr"><form method="dialog" id="fQr">
+ <div class="dh"><h2>Baixa por QR Code</h2><p>Aponte a câmera para a etiqueta da peça</p></div>
+ <div class="db">
+  <video id="qrV" playsinline muted hidden></video>
+  <div id="qrCamW" class="note"></div>
+  <div id="qrP"></div>
+  <label>Código da peça (digitar ou leitor de código de barras)<input id="qrCod" autocomplete="off" placeholder="ex.: SP-M04-25571"></label>
+  <label class="chk"><input type="checkbox" id="qrCont" checked>Continuar lendo após cada baixa</label>
+ </div>
+ <div class="df"><button type="button" id="qrCam">Ligar câmera</button><span class="sp"></span><button type="button" id="qrCan">Fechar</button></div>
+</form></dialog>
+
 <datalist id="lCli"></datalist><datalist id="lPrj"></datalist><datalist id="lPrg"></datalist>
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Desfazer</button></div>
 
@@ -292,7 +316,7 @@ function persist(){clearTimeout(saveT);saveT=setTimeout(async()=>{try{const db=a
 async function initLocal(){try{mem=await idbGet()}catch{}if(!mem){try{mem=JSON.parse(localStorage.getItem(LK)||"{}")}catch{mem={}}persist()}}
 const local={read(){return mem||(mem={})},write(o){mem=o;persist()}};
 const merge=(a,b)=>{const o={...a};for(const k in b){o[k]=b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a&&typeof a[k]==="object"?merge(a[k],b[k]):b[k]}return o};
-function loadLocal(){const o=local.read();items=Object.entries(o).map(([id,d])=>({id,...d}));render()}
+function loadLocal(){const o=local.read();items=Object.entries(o).map(([id,d])=>({id,...d}));render();checkHash()}
 function applyRow(r){if(!r||!r.id)return;const i=items.findIndex(x=>x.id===r.id);if(i>=0)items[i]=r;else items.push(r);schedule()}
 async function put(id,data){if(sb){const {data:r,error}=await sb.from("pecas").upsert({id,...row(data)}).select().single();if(error)throw error;applyRow(r);return}const o=local.read();o[id]=data;local.write(o);loadLocal()}
 async function patch(id,data){if(sb){const p=items.find(x=>x.id===id)||{},upd=row(data);if(data.etapas)upd.etapas=merge(p.etapas||{},data.etapas);
@@ -300,7 +324,7 @@ async function patch(id,data){if(sb){const p=items.find(x=>x.id===id)||{},upd=ro
  const o=local.read();o[id]=merge(o[id]||{},data);local.write(o);loadLocal()}
 async function del(id){if(sb){const {error}=await sb.from("pecas").delete().eq("id",id);if(error)throw error;items=items.filter(x=>x.id!==id);schedule();return}const o=local.read();delete o[id];local.write(o);loadLocal()}
 const fail=e=>toast("Não foi possível salvar"+(e&&e.message?": "+e.message:". Verifique a conexão e tente de novo."));
-async function loadAll(){let all=[],from=0;for(;;){const {data,error}=await sb.from("pecas").select("*").range(from,from+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;from+=1000}items=all;render()}
+async function loadAll(){let all=[],from=0;for(;;){const {data,error}=await sb.from("pecas").select("*").range(from,from+999);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<1000)break;from+=1000}items=all;render();checkHash()}
 async function dwUrl(d){if(!d||!d.path||!sb)return "";const {data}=await sb.storage.from("desenhos").createSignedUrl(d.path,3600);return (data&&data.signedUrl)||""}
 
 /* ---------- derived state ---------- */
@@ -471,6 +495,67 @@ $("arq").onchange=async()=>{const f=$("arq").files[0];if(!f)return;
   await bulkPut(list,n=>msg("Gravando "+n+" de "+list.length+" peças…"));
   msg("");toast(list.length+" peças importadas de "+f.name+(skip?" ("+skip+" linhas sem código/projeto ignoradas)":""))}
  catch(x){msg("");toast("Falha na importação: "+(x&&x.message||x))}};
+
+/* ---------- QR Code: baixa por câmera, link da etiqueta e impressão de etiquetas ---------- */
+const loadJs=(src,g)=>window[g]?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error("não foi possível carregar "+g));document.head.append(sc)});
+const appUrl=()=>location.origin+location.pathname;
+const qrText=p=>appUrl()+"#peca="+encodeURIComponent(p.id);
+function findPiece(t){t=String(t||"").trim();if(!t)return null;const m=t.match(/[#&?]peca=([^&\s]+)/);
+ if(m){const id=decodeURIComponent(m[1]),p=items.find(x=>x.id===id);if(p)return p}
+ const c=t.replace(/^.*[#&?]cod=/,""),lc=c.toLowerCase();return items.find(x=>x.codigo===c)||items.find(x=>String(x.codigo).toLowerCase()===lc)||null}
+let qrStream=null,qrTimer=0,qrLast="",qrLastT=0,qrCur=null,qrDet=null,qrCv=null;
+function qrShow(p,ok){qrCur=p?p.id:null;if(!p){$("qrP").innerHTML="";return}const s=stat(p);
+ const miss=s.next?ST.slice(0,ST.findIndex(x=>x[0]===s.next)).filter(([k])=>!isD(et(p,k).real)):[];
+ $("qrP").innerHTML=(ok?`<div class="qrok">${esc(ok)}</div>`:"")+`<div class="qrcard"><span class="cd">${esc(p.codigo)}</span><span class="tag">${esc(p.programacao||p.tipo||"")}</span><div class="ds">${esc(p.descricao||"")}</div><div class="wt">${esc(kg(wt(p)))}${p.projeto?" · "+esc(p.projeto):""}</div></div>`
+  +(!s.next?'<div class="qrok">Todas as etapas desta peça já foram concluídas.</div>':canW?`<button type="button" class="pri big" data-qk="${s.next}">Dar baixa hoje: ${esc(ST.find(x=>x[0]===s.next)[1])}</button>`:'<div class="note">Somente o apontador pode dar baixa.</div>')
+  +`<div class="qrst">${ST.map(([k,n])=>{const e=et(p,k);return isD(e.real)?`<span class="done">${esc(SHORT[k])} ${fd(e.real)}</span>`:canW?`<button type="button" data-qk="${k}" title="Dar baixa hoje em ${esc(n)}">${esc(SHORT[k])}</button>`:`<span>${esc(SHORT[k])}</span>`}).join("")}</div>`}
+async function qrBaixa(k){const p=items.find(x=>x.id===qrCur);if(!p||!canW)return;const prev={...et(p,k)};
+ try{await patch(p.id,{etapas:{[k]:{...prev,real:today(),por:me||"",em:Date.now()}}});if(navigator.vibrate)navigator.vibrate(120);
+  const n=ST.find(x=>x[0]===k)[1];toast(p.codigo+": "+n+" baixada em "+fdl(today()),()=>patch(p.id,{etapas:{[k]:{prev:prev.prev||"",real:prev.real||"",obs:prev.obs||"",por:prev.por||"",em:prev.em||0}}}).catch(fail));
+  const np=items.find(x=>x.id===p.id)||p;qrShow(np,"✓ "+n+" baixada hoje");
+  if($("qrCont").checked){qrLast="";setTimeout(()=>{if(qrCur===p.id&&$("dQr").open){$("qrCod").value="";$("qrCod").focus()}},400)}}catch(x){fail(x)}}
+$("qrP").addEventListener("click",e=>{const b=e.target.closest("[data-qk]");if(b)qrBaixa(b.dataset.qk)});
+function qrHit(t){const now=Date.now();if(t===qrLast&&now-qrLastT<4000)return;qrLast=t;qrLastT=now;const p=findPiece(t);
+ if(!p){$("qrP").innerHTML=`<div class="warn">Peça não encontrada: ${esc(t.length>80?t.slice(0,80)+"…":t)}</div>`;return}if(navigator.vibrate)navigator.vibrate(60);qrShow(p)}
+function qrStop(){clearTimeout(qrTimer);if(qrStream){qrStream.getTracks().forEach(t=>t.stop());qrStream=null}$("qrV").hidden=true;$("qrCam").textContent="Ligar câmera"}
+async function qrStartCam(){if(qrStream){qrStop();return}$("qrCamW").textContent="Ligando a câmera…";
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("este navegador não dá acesso à câmera");
+  qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
+  const v=$("qrV");v.srcObject=qrStream;v.hidden=false;await v.play();$("qrCam").textContent="Desligar câmera";$("qrCamW").textContent="";
+  if(!qrDet&&"BarcodeDetector" in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes("qr_code"))qrDet=new BarcodeDetector({formats:["qr_code"]})}catch{}}
+  if(!qrDet)await loadJs("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js","jsQR");
+  const tick=async()=>{if(!qrStream)return;try{if(v.readyState>=2){let t="";
+    if(qrDet){const r=await qrDet.detect(v);if(r&&r[0])t=r[0].rawValue}
+    else{const w=v.videoWidth,h=v.videoHeight;if(w){qrCv=qrCv||document.createElement("canvas");const sc=Math.min(1,800/w);qrCv.width=w*sc|0;qrCv.height=h*sc|0;const cx=qrCv.getContext("2d",{willReadFrequently:true});cx.drawImage(v,0,0,qrCv.width,qrCv.height);const r=jsQR(cx.getImageData(0,0,qrCv.width,qrCv.height).data,qrCv.width,qrCv.height,{inversionAttempts:"dontInvert"});if(r)t=r.data}}
+    if(t)qrHit(t)}}catch{}qrTimer=setTimeout(tick,220)};tick()}
+ catch(x){qrStop();$("qrCamW").textContent="Câmera indisponível: "+(x&&x.name==="NotAllowedError"?"permita o acesso à câmera no navegador.":(x&&x.message||x))+" Você pode digitar o código abaixo."}}
+function openQr(p,cam){$("qrCod").value="";$("qrCamW").textContent="";qrLast="";qrShow(p||null);if(!$("dQr").open)$("dQr").showModal();if(cam&&!qrStream)qrStartCam()}
+$("bQr").onclick=()=>openQr(null,true);
+$("qrCam").onclick=()=>qrStartCam();
+$("qrCan").onclick=()=>$("dQr").close();
+$("dQr").addEventListener("close",()=>{qrStop();if(/#peca=/.test(location.hash))history.replaceState(null,"",location.pathname+location.search)});
+$("qrCod").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();qrLast="";qrHit($("qrCod").value);$("qrCod").select()}});
+let hashDone="";function checkHash(){const h=location.hash;if(!/#peca=/.test(h)||h===hashDone||!items.length)return;hashDone=h;const p=findPiece(h);
+ if(p)openQr(p,false);else toast("Peça da etiqueta não encontrada nesta base.")}
+window.addEventListener("hashchange",()=>{hashDone="";checkHash()});
+$("bEtq").onclick=async()=>{const q=$("q").value.trim().toLowerCase();
+ const list=items.filter(p=>inCtx(p)&&(!q||[p.codigo,p.descricao,p.cliente,p.projeto,p.programacao].join(" ").toLowerCase().includes(q))).sort((a,b)=>String(a.programacao).localeCompare(String(b.programacao),"pt-BR",{numeric:true})||String(a.codigo).localeCompare(String(b.codigo),"pt-BR",{numeric:true}));
+ if(!list.length){toast("Nenhuma peça na seleção atual.");return}
+ if(list.length>600){toast(list.length+" peças na seleção. Escolha uma programação ou busque um código (máximo de 600 etiquetas por vez).");return}
+ const w=window.open("","_blank");if(!w){toast("Libere as janelas pop-up deste site para imprimir as etiquetas.");return}
+ w.document.write("<p style='font:16px sans-serif;padding:20px'>Gerando "+list.length+" etiquetas…</p>");
+ try{await loadJs("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js","qrcode");
+  const lab=list.map(p=>{const qr=qrcode(0,"M");qr.addData(qrText(p));qr.make();
+   return `<div class="l"><div class="q">${qr.createSvgTag({cellSize:2,margin:0,scalable:true})}</div><div class="t"><b>${esc(p.codigo)}</b><span>${esc(p.programacao||"")}</span><span>${esc(String(p.descricao||"").split(" · ")[0])}</span><span>${esc(kg(wt(p)))}${p.qtd>1?" · "+esc(p.qtd)+" un":""}</span><small>${esc([p.cliente,p.projeto].filter(Boolean).join(" · "))}</small></div></div>`}).join("");
+  w.document.open();w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiquetas QR — ${list.length} peças</title><style>
+@page{size:A4;margin:8mm}*{box-sizing:border-box}body{margin:0;font:11px/1.25 Arial,sans-serif;color:#000}
+.bar{padding:10px;display:flex;gap:10px;align-items:center;font-size:14px}.bar button{font:inherit;padding:8px 16px;background:#00007f;color:#fff;border:0;border-radius:6px;cursor:pointer}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm}
+.l{border:0.3mm solid #000;border-radius:2mm;height:36mm;padding:2mm;display:flex;gap:2mm;align-items:center;break-inside:avoid;overflow:hidden}
+.q{width:30mm;height:30mm;flex:none}.q svg{width:100%;height:100%}
+.t{display:flex;flex-direction:column;gap:.6mm;min-width:0}.t b{font-size:13px;word-break:break-all}.t span,.t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t small{font-size:9px;color:#333}
+@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="print()">Imprimir</button><span>${list.length} etiquetas · 3 por linha em A4 · o QR abre a peça no app para dar baixa</span></div><div class="g">${lab}</div></body></html>`);w.document.close()}
+ catch(x){w.close();toast("Não foi possível gerar as etiquetas: "+(x&&x.message||x))}};
 
 /* ---------- export ---------- */
 $("bExp").onclick=async()=>{const h=["Cliente","Projeto","Programação","Código","Tipo","Descrição","Peso unit (kg)","Qtd","Peso total (kg)"];ST.forEach(([,n])=>h.push(n+" prev",n+" real",n+" obs"));
