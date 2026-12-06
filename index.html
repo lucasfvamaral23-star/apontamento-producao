@@ -495,14 +495,15 @@ function applyW(){for(const b of document.querySelectorAll(".edit"))b.style.disp
 
 /* ---------- login ---------- */
 function showGate(on,mode){$("gate").hidden=!on;for(const e of document.querySelectorAll(".app"))e.hidden=on;
- $("gNova").hidden=mode!=="nova";$("gSenhaL").hidden=mode==="nova";$("gEmailL").hidden=mode==="nova";$("gEsq").hidden=mode==="nova";$("gVolta").hidden=needLogin||mode==="nova";
+ $("gNova").hidden=mode!=="nova";$("gSenhaL").hidden=mode==="nova";$("gEmailL").hidden=mode==="nova";$("gEsq").hidden=mode==="nova";$("gVolta").hidden=mode==="nova"?!session:needLogin;$("gVolta").textContent=mode==="nova"?"Cancelar":"Voltar sem entrar";
  $("gOk").textContent=mode==="nova"?"Salvar nova senha":"Entrar";$("gate").dataset.mode=mode||"";$("gMsg").textContent="";if(on)setTimeout(()=>(mode==="nova"?$("gNovaI"):$("gEmail")).focus(),50)}
 function drawAcct(){const a=$("acct");if(!sb){a.innerHTML="";return}
- a.innerHTML=session?`<span><b>${esc((perfil&&perfil.nome)||session.user.email)}</b><br><small>${canW?"Apontador":"Somente leitura"}</small></span><button id="bSair">Sair</button>`:(needLogin?"":'<button id="bEntrar">Entrar</button>')}
+ a.innerHTML=session?`<span><b>${esc((perfil&&perfil.nome)||session.user.email)}</b><br><small>${canW?"Apontador":"Somente leitura"}</small></span><button id="bSenha">Alterar senha</button><button id="bSair">Sair</button>`:(needLogin?"":'<button id="bEntrar">Entrar</button>')}
 async function refreshAuth(){const {data}=await sb.auth.getSession();session=data.session;me=session?session.user.id:null;perfil=null;nomes={};
  if(session){const {data:ps}=await sb.from("perfis").select("id,nome,papel");for(const x of ps||[]){nomes[x.id]=x.nome;if(x.id===me)perfil=x}}
  canW=!!(perfil&&perfil.papel==="apontador");drawAcct()}
 $("acct").addEventListener("click",async e=>{if(e.target.id==="bEntrar")showGate(true);
+ if(e.target.id==="bSenha")showGate(true,"nova");
  if(e.target.id==="bSair"){await sb.auth.signOut();await refreshAuth();if(needLogin){items=[];render();showGate(true)}else{applyW();loadAll().catch(()=>{})}}});
 $("gVolta").onclick=()=>showGate(false);
 $("gEsq").onclick=async()=>{const em=$("gEmail").value.trim();if(!em){$("gMsg").textContent="Digite seu e-mail acima e toque de novo em “Esqueci a senha”.";return}
