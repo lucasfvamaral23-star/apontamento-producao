@@ -44,6 +44,13 @@ Hospedagem: **GitHub Pages** (site) + **Supabase** (banco, login, arquivos e tem
 - Peças já existentes (mesmo código no mesmo projeto) são atualizadas, sem duplicar.
 - No modo demonstração os dados ficam no IndexedDB do navegador; na versão online são gravados no Supabase em lotes de 500.
 
+## Romaneio de expedição
+
+1. Rode **uma vez** `supabase/04-romaneios.sql` no Supabase (SQL Editor) — cria a tabela `romaneios` com numeração sequencial única.
+2. No app, clique em **Romaneio**, marque as peças na lista (ou use **Ler QR Code** com “Adicionar ao romaneio cada peça lida”) e clique em **Gerar romaneio**.
+3. Preencha transporte e NF; o PDF sai em A4 paisagem com TAG, descrição, programação, quantidade e peso. Opcionalmente o app dá baixa na Expedição com a data de hoje e anota “Romaneio Nº” na observação.
+4. Para reimprimir, informe o número no rodapé da janela **Gerar romaneio**.
+
 ## Acessos
 
 | Papel | O que faz | Como criar |
