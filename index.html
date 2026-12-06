@@ -146,6 +146,7 @@ body{background:var(--bg2)}
 .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#ffffff40}
 .kpi b{font-size:clamp(26px,2.8vw,36px)}
 .kpi span{display:block;margin-top:6px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#b3b6f2}
+.kpi small{display:block;margin-top:2px;font-size:12px;color:#8f93dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi.warn{background:linear-gradient(180deg,#ff3b3b22,#ff3b3b0a);border-color:#ff6b6b55}.kpi.warn::before{background:#ff4d4d}
 .flow{background:#ffffff0a;border:1px solid #ffffff1c;border-radius:var(--rad);padding:16px 18px 14px;gap:12px}
 .st .nm{font-size:13px;letter-spacing:.02em;color:#c8cbff}
@@ -164,7 +165,8 @@ button.nav{background:linear-gradient(180deg,#1a1aa6,#00007f);border-color:#0000
 .hdr{position:sticky;top:0;z-index:2;background:var(--bg);padding-top:10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;border-bottom:2px solid light-dark(#00007f,#6f95ff)}
 .row{padding:10px 8px;margin:0 -8px;border-radius:10px;align-items:center}
 .hdr,.row{grid-template-columns:minmax(250px,2.6fr) repeat(9,minmax(0,1fr))}
-.cd{white-space:nowrap}.cell{min-height:52px}
+.cd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;max-width:100%;vertical-align:bottom}
+.info{overflow:hidden}.cell{min-height:52px}
 .row:hover{background:var(--card)}
 .wt,.ds{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cd{color:light-dark(#00007f,#e9eafa)}
@@ -404,9 +406,10 @@ function setSel(k,v){sel[k]=v;if(k==="cli"){sel.prj="";sel.prg=""}if(k==="prj")s
 function render(){
  ctxUI();const base=items.filter(p=>inCtx(p));
  const t=today(),tot=base.reduce((s,p)=>s+wt(p),0);
- let lateN=0,ship=0,wip=0;for(const p of base){const s=stat(p);if(s.late)lateN++;if(s.ship)ship+=wt(p);else if(isD(et(p,"corte").real))wip++}
- $("kpis").innerHTML=[[base.length,"peças programadas"],[kg(tot),"peso total"],[tot?Math.round(ship/tot*100)+"%":"—","do peso expedido"],[wip,"em produção"],[lateN,"com etapa atrasada",lateN?"warn":""]].map(([v,l,c])=>`<div class="kpi ${c||""}"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
- $("flow").innerHTML=ST.map(([k,n])=>{const d=base.filter(p=>isD(et(p,k).real)).reduce((s,p)=>s+wt(p),0),pc=tot?Math.round(d/tot*100):0;return`<div class="st"><div class="nm">${n}</div><div class="bar"><i style="height:${pc}%;--p:${pc}%"></i></div><div class="pc">${pc}%</div><div class="kg">${kg(d)}</div></div>`}).join("");
+ let lateN=0,lateK=0,ship=0,shipN=0,wip=0,wipK=0;for(const p of base){const s=stat(p);if(s.late){lateN++;lateK+=wt(p)}if(s.ship){ship+=wt(p);shipN++}else if(isD(et(p,"corte").real)){wip++;wipK+=wt(p)}}
+ const nU=base.reduce((s,p)=>s+(Number(p.qtd)||1),0);
+ $("kpis").innerHTML=[[nf.format(base.length),"peças programadas",nU!==base.length?nf.format(nU)+" unidades":"na seleção atual"],[kg(tot),"peso total","programado"],[tot?Math.round(ship/tot*100)+"%":"—","do peso expedido",kg(ship)+" · "+nf.format(shipN)+" peças"],[nf.format(wip),"em produção",kg(wipK)+" em processo"],[nf.format(lateN),"com etapa atrasada",lateN?kg(lateK)+" em atraso":"tudo em dia",lateN?"warn":""]].map(([v,l,sub,c])=>`<div class="kpi ${c||""}"><b>${esc(v)}</b><span>${l}</span><small>${esc(sub)}</small></div>`).join("");
+ $("flow").innerHTML=ST.map(([k,n])=>{const d=base.filter(p=>isD(et(p,k).real)).reduce((s,p)=>s+wt(p),0),pc=tot?Math.round(d/tot*100):0;return`<div class="st"><div class="nm">${n}</div><div class="bar"><i style="height:${pc}%;--p:${pc}%"></i></div><div class="pc">${pc}%</div><div class="kg">${tot>=10000?nf.format(d/1000)+" t":kg(d)}</div></div>`}).join("");
  $("hdr").innerHTML="<div>Peça</div>"+ST.map(([k])=>`<div>${SHORT[k]}</div>`).join("");
  const q=$("q").value.trim().toLowerCase();
  let rows=base.filter(p=>{const s=stat(p);if(filt==="late"&&!s.late)return false;if(filt==="ship"&&!s.ship)return false;if(filt==="wip"&&(s.ship||!isD(et(p,"corte").real)))return false;return !q||[p.codigo,p.descricao,p.cliente,p.projeto,p.programacao].join(" ").toLowerCase().includes(q)});
