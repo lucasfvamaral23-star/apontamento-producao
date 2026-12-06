@@ -169,6 +169,8 @@ button.lnk{border:0;background:none;padding:0 4px;color:var(--nx);font-weight:50
   </div>
   <button class="pri edit" id="bNew">Nova peça</button>
   <button class="edit" id="bImp">Importar programação</button>
+  <button class="edit" id="bArq" title="Arquivo CSV no mesmo formato do “Exportar CSV” — aceita milhares de peças, com datas previstas e reais">Importar arquivo</button>
+  <input type="file" id="arq" accept=".csv,.txt,text/csv" hidden>
   <button id="bExp">Exportar CSV</button>
  </div>
  <div id="status" class="note"></div>
@@ -282,7 +284,13 @@ const COLS=["codigo","cliente","projeto","programacao","tipo","descricao","peso"
 const row=d=>{const o={};for(const k of COLS)if(k in d)o[k]=d[k];return o};
 const newId=s=>sb?crypto.randomUUID():sid(s);
 const LK="apont-pecas-v1";
-const local={read(){try{return JSON.parse(localStorage.getItem(LK)||"{}")}catch{return {}}},write(o){try{localStorage.setItem(LK,JSON.stringify(o))}catch{}}};
+/* modo demonstração: dados em memória, gravados no IndexedDB do navegador (comporta dezenas de milhares de peças; o localStorage fica limitado a ~5 MB) */
+let mem=null,saveT;
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open("apont-db",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function idbGet(){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction("kv").objectStore("kv").get("pecas");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function persist(){clearTimeout(saveT);saveT=setTimeout(async()=>{try{const db=await idb();db.transaction("kv","readwrite").objectStore("kv").put(mem,"pecas")}catch{try{localStorage.setItem(LK,JSON.stringify(mem))}catch{toast("Não foi possível guardar os dados neste navegador.")}}},50)}
+async function initLocal(){try{mem=await idbGet()}catch{}if(!mem){try{mem=JSON.parse(localStorage.getItem(LK)||"{}")}catch{mem={}}persist()}}
+const local={read(){return mem||(mem={})},write(o){mem=o;persist()}};
 const merge=(a,b)=>{const o={...a};for(const k in b){o[k]=b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a&&typeof a[k]==="object"?merge(a[k],b[k]):b[k]}return o};
 function loadLocal(){const o=local.read();items=Object.entries(o).map(([id,d])=>({id,...d}));render()}
 function applyRow(r){if(!r||!r.id)return;const i=items.findIndex(x=>x.id===r.id);if(i>=0)items[i]=r;else items.push(r);schedule()}
@@ -402,10 +410,46 @@ $("fImp").addEventListener("submit",async ev=>{ev.preventDefault();
   try{await put(id,d);ok++}catch(x){bad++;$("impW").textContent="Erro: "+(x&&x.message||"falha ao gravar")}}
  $("impOk").disabled=false;$("impW").textContent=ok+" peças importadas"+(bad?", "+bad+" com erro":"")+".";if(ok&&!bad){$("impTx").value="";setTimeout(()=>$("dImp").close(),900)}});
 
+/* ---------- import de arquivo (CSV no formato do Exportar CSV; grava em lote) ---------- */
+const nrm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+function parseCSV(tx){tx=tx.replace(/^﻿/,"");const first=tx.slice(0,tx.indexOf("\n")>0?tx.indexOf("\n"):tx.length);
+ const dl=first.includes("\t")?"\t":(first.split(";").length>=first.split(",").length?";":",");
+ const out=[];let r=[],f="",q=false;
+ for(let i=0;i<tx.length;i++){const c=tx[i];
+  if(q){if(c==='"'){if(tx[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===dl){r.push(f);f=""}else if(c==="\n"){r.push(f.replace(/\r$/,""));out.push(r);r=[];f=""}else f+=c}
+ if(f||r.length){r.push(f.replace(/\r$/,""));out.push(r)}return out.filter(x=>x.some(v=>String(v).trim()))}
+async function bulkPut(list,prog){
+ if(sb){for(let i=0;i<list.length;i+=500){const ch=list.slice(i,i+500).map(([id,d])=>({id,...row(d)}));const {error}=await sb.from("pecas").upsert(ch);if(error)throw error;prog(Math.min(i+500,list.length))}await loadAll();return}
+ const o=local.read();for(const [id,d] of list)o[id]=d;local.write(o);loadLocal()}
+$("bArq").onclick=()=>{$("arq").value="";$("arq").click()};
+$("arq").onchange=async()=>{const f=$("arq").files[0];if(!f)return;
+ const st=$("status"),msg=m=>{st.textContent=m};
+ try{msg("Lendo "+f.name+"…");const rows=parseCSV(await f.text());if(rows.length<2)throw new Error("arquivo vazio");
+  const H=rows[0].map(nrm),ix=n=>H.indexOf(nrm(n)),ixa=(...ns)=>{for(const n of ns){const i=ix(n);if(i>=0)return i}return -1};
+  const C={cli:ix("Cliente"),prj:ix("Projeto"),prg:ixa("Programação","Programacao"),cod:ixa("Código","Codigo"),tipo:ix("Tipo"),des:ixa("Descrição","Descricao"),peso:ixa("Peso unit (kg)","Peso (kg)","Peso"),qtd:ixa("Qtd","Quantidade")};
+  if(C.cod<0||C.prj<0)throw new Error("o arquivo precisa das colunas Código e Projeto (use o mesmo cabeçalho do Exportar CSV)");
+  const SC=ST.map(([k,n])=>[k,ix(n+" prev"),ix(n+" real"),ix(n+" obs")]);
+  const byKey=new Map(items.map(p=>[(p.projeto||"")+"\u0001"+p.codigo,p])),ids=new Set(items.map(p=>p.id)),list=[];let skip=0;
+  const g=(r,i)=>i>=0?String(r[i]??"").trim():"";
+  for(const r of rows.slice(1)){const cod=g(r,C.cod),prj=g(r,C.prj);if(!cod||!prj){skip++;continue}
+   const old=byKey.get(prj+"\u0001"+cod);let id=old?old.id:newId(prj+"__"+cod);if(!old&&ids.has(id))id+="-"+list.length.toString(36);ids.add(id);
+   const et2={};for(const [k,ip,ir,io] of SC){const e={...(old?et(old,k):{})},pv=pDate(g(r,ip)),rl=pDate(g(r,ir)),ob=g(r,io);
+    if(pv)e.prev=pv;if(rl&&rl!==e.real){e.real=rl;e.por=me||"";e.em=Date.now()}if(ob)e.obs=ob;if(Object.keys(e).length)et2[k]=e}
+   const tp=g(r,C.tipo);
+   const d={codigo:cod,cliente:g(r,C.cli)||(old&&old.cliente)||"",projeto:prj,programacao:g(r,C.prg)||(old&&old.programacao)||"",tipo:/spool/i.test(tp)?"Spool":(tp?"Estrutura":(old&&old.tipo)||"Estrutura"),
+    descricao:g(r,C.des)||(old&&old.descricao)||"",peso:C.peso>=0&&g(r,C.peso)?num(g(r,C.peso)):(old?num(old.peso):0),qtd:parseInt(g(r,C.qtd))||(old&&old.qtd)||1,etapas:et2,desenho:(old&&old.desenho)||null,criado:(old&&old.criado)||Date.now()};
+   if(old&&old.exemplo)d.exemplo=true;list.push([id,d]);byKey.set(prj+"\u0001"+cod,{id,...d})}
+  if(!list.length)throw new Error("nenhuma linha com Código e Projeto");
+  msg("Gravando "+list.length+" peças…");
+  await bulkPut(list,n=>msg("Gravando "+n+" de "+list.length+" peças…"));
+  msg("");toast(list.length+" peças importadas de "+f.name+(skip?" ("+skip+" linhas sem código/projeto ignoradas)":""))}
+ catch(x){msg("");toast("Falha na importação: "+(x&&x.message||x))}};
+
 /* ---------- export ---------- */
-$("bExp").onclick=async()=>{const h=["Cliente","Projeto","Programação","Código","Tipo","Descrição","Peso unit (kg)","Qtd","Peso total (kg)"];ST.forEach(([,n])=>h.push(n+" prev",n+" real"));
+$("bExp").onclick=async()=>{const h=["Cliente","Projeto","Programação","Código","Tipo","Descrição","Peso unit (kg)","Qtd","Peso total (kg)"];ST.forEach(([,n])=>h.push(n+" prev",n+" real",n+" obs"));
  const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- const rows=[h.map(q).join(";")].concat(items.filter(p=>inCtx(p)).map(p=>[p.cliente,p.projeto,p.programacao,p.codigo,p.tipo,p.descricao,nf.format(num(p.peso)),p.qtd,nf.format(wt(p))].concat(ST.flatMap(([k])=>[fdl(et(p,k).prev),fdl(et(p,k).real)])).map(q).join(";")));
+ const rows=[h.map(q).join(";")].concat(items.filter(p=>inCtx(p)).map(p=>[p.cliente,p.projeto,p.programacao,p.codigo,p.tipo,p.descricao,nf.format(num(p.peso)),p.qtd,nf.format(wt(p))].concat(ST.flatMap(([k])=>[fdl(et(p,k).prev),fdl(et(p,k).real),et(p,k).obs||""])).map(q).join(";")));
  const csv="﻿"+rows.join("\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="apontamento-"+today()+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 
@@ -458,7 +502,7 @@ async function boot(){applyW();$("status").textContent="Carregando programação
   .subscribe(st=>{if(st==="SUBSCRIBED"){$("live").hidden=false;if(!first)loadAll().catch(()=>{});first=false}else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED")$("live").hidden=true})}
 render();
 (async()=>{
- if(!CFG.SUPABASE_URL||!window.supabase){$("status").textContent="Modo demonstração: os dados ficam só neste navegador. Preencha o arquivo config.js para ativar a versão online.";canW=true;applyW();loadLocal();return}
+ if(!CFG.SUPABASE_URL||!window.supabase){$("status").textContent="Modo demonstração: os dados ficam só neste navegador. Preencha o arquivo config.js para ativar a versão online.";canW=true;applyW();await initLocal();loadLocal();return}
  sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
  sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")showGate(true,"nova")});
  await refreshAuth();
