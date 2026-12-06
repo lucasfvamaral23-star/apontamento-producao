@@ -152,6 +152,14 @@ body{background:var(--bg2)}
 .st .nm{font-size:13px;letter-spacing:.02em;color:#c8cbff}
 .st .bar{background:#ffffff12;border-radius:8px}
 .st .bar i{background:linear-gradient(180deg,#ff6262,#e00000);border-radius:6px 6px 0 0}
+button.kpi{text-align:left;color:inherit;font:inherit;min-height:0;cursor:pointer;width:100%}
+.kpi:hover{border-color:#ffffff66;filter:none;background:linear-gradient(180deg,#ffffff1f,#ffffff0d)}
+.kpi.on{border-color:#fff;box-shadow:0 0 0 2px #ffffffaa,0 6px 18px #0004}
+.st{cursor:pointer;border-radius:10px;padding:6px;margin:-6px;transition:background .15s}
+.st:hover{background:#ffffff0f}.st:hover .bar{box-shadow:0 0 0 2px #ffffff55}
+.st.on{background:#ffffff14}.st.on .bar{box-shadow:0 0 0 2px #fff}.st.on.pend .bar{background:#3a3ad0}.st.on.done .bar i{background:linear-gradient(180deg,#ff8080,#ff1a1a)}
+.chip{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:light-dark(#eef0ff,#16164a);border:1px solid light-dark(#c5c9f5,#2d2f7a);border-left:4px solid #00007f;border-radius:12px;padding:6px 6px 6px 14px;margin:2px 0 10px;font-size:15px}
+.chip button{min-height:36px}
 main.band>.wrap{margin-top:-30px;background:var(--bg);border-radius:var(--rad);box-shadow:var(--sh);padding:4px clamp(12px,2vw,24px) 2px;position:relative}
 .tools{border-bottom:1px solid var(--line);margin-bottom:6px;padding-block:16px 14px}
 input,select,textarea{border-radius:10px}
@@ -246,6 +254,7 @@ dialog{border-radius:18px;overflow:hidden}
   <button id="bExp">Exportar CSV</button>
  </div>
  <div id="status" class="note"></div>
+ <div id="fChip"></div>
  <details class="rep" id="rep" open hidden><summary>Relatório gerencial <span id="repD"></span></summary><div id="repT"></div></details>
  <div id="sampleBar"></div>
  <div class="hdr" id="hdr"></div>
@@ -358,7 +367,7 @@ const num=v=>{v=String(v??"").trim();if(!v)return 0;if(v.includes(","))v=v.repla
 const pDate=v=>{v=String(v||"").trim();if(isD(v))return v;const m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(!m)return "";const y=m[3].length===2?"20"+m[3]:m[3];return y+"-"+pad(m[2])+"-"+pad(m[1])};
 const sid=c=>{let s=String(c).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9_.~:@+-]/g,"-").slice(0,150);if(!s||s==="."||s==="..")s="p-"+Date.now();return s};
 let sel={cli:"",prj:"",prg:""};try{Object.assign(sel,JSON.parse(localStorage.getItem("apont-ctx")||"{}"))}catch{}
-let items=[],canW=false,filt="all",shown=100,me=null;
+let items=[],canW=false,filt="all",shown=100,me=null,stF=null;
 
 /* ---------- store: Supabase (online, tempo real) ou demonstração neste navegador ---------- */
 const CFG=window.APP_CONFIG||{},needLogin=CFG.EXIGIR_LOGIN!==false;
@@ -408,13 +417,16 @@ function render(){
  const t=today(),tot=base.reduce((s,p)=>s+wt(p),0);
  let lateN=0,lateK=0,ship=0,shipN=0,wip=0,wipK=0;for(const p of base){const s=stat(p);if(s.late){lateN++;lateK+=wt(p)}if(s.ship){ship+=wt(p);shipN++}else if(isD(et(p,"corte").real)){wip++;wipK+=wt(p)}}
  const nU=base.reduce((s,p)=>s+(Number(p.qtd)||1),0);
- $("kpis").innerHTML=[[nf.format(base.length),"peças programadas",nU!==base.length?nf.format(nU)+" unidades":"na seleção atual"],[kg(tot),"peso total","programado"],[tot?Math.round(ship/tot*100)+"%":"—","do peso expedido",kg(ship)+" · "+nf.format(shipN)+" peças"],[nf.format(wip),"em produção",kg(wipK)+" em processo"],[nf.format(lateN),"com etapa atrasada",lateN?kg(lateK)+" em atraso":"tudo em dia",lateN?"warn":""]].map(([v,l,sub,c])=>`<div class="kpi ${c||""}"><b>${esc(v)}</b><span>${l}</span><small>${esc(sub)}</small></div>`).join("");
- $("flow").innerHTML=ST.map(([k,n])=>{const d=base.filter(p=>isD(et(p,k).real)).reduce((s,p)=>s+wt(p),0),pc=tot?Math.round(d/tot*100):0;return`<div class="st"><div class="nm">${n}</div><div class="bar"><i style="height:${pc}%;--p:${pc}%"></i></div><div class="pc">${pc}%</div><div class="kg">${tot>=10000?nf.format(d/1000)+" t":kg(d)}</div></div>`}).join("");
+ $("kpis").innerHTML=[[nf.format(base.length),"peças programadas",nU!==base.length?nf.format(nU)+" unidades":"na seleção atual","","all"],[kg(tot),"peso total","programado","","all"],[tot?Math.round(ship/tot*100)+"%":"—","do peso expedido",kg(ship)+" · "+nf.format(shipN)+" peças","","ship"],[nf.format(wip),"em produção",kg(wipK)+" em processo","","wip"],[nf.format(lateN),"com etapa atrasada",lateN?kg(lateK)+" em atraso":"tudo em dia",lateN?"warn":"","late"]].map(([v,l,sub,c,f],i)=>`<button type="button" class="kpi ${c||""}${filt===f&&!stF&&(f!=="all"||i===0)?" on":""}" data-f="${f}" title="Mostrar na lista: ${l}"><b>${esc(v)}</b><span>${l}</span><small>${esc(sub)}</small></button>`).join("");
+ $("flow").innerHTML=ST.map(([k,n])=>{let d=0,dn=0;for(const p of base)if(isD(et(p,k).real)){d+=wt(p);dn++}const pc=tot?Math.round(d/tot*100):0,on=stF&&stF.k===k?" on "+stF.m:"";
+  return`<div class="st${on}" data-k="${k}" data-p="${tot?d/tot*100:0}" title="${esc(n)} — clique na parte vermelha para ver as ${dn} peças concluídas; na parte azul, as ${base.length-dn} pendentes"><div class="nm">${n}</div><div class="bar"><i style="height:${pc}%;--p:${pc}%"></i></div><div class="pc">${pc}%</div><div class="kg">${tot>=10000?nf.format(d/1000)+" t":kg(d)}</div></div>`}).join("");
  $("hdr").innerHTML="<div>Peça</div>"+ST.map(([k])=>`<div>${SHORT[k]}</div>`).join("");
  const q=$("q").value.trim().toLowerCase();
- let rows=base.filter(p=>{const s=stat(p);if(filt==="late"&&!s.late)return false;if(filt==="ship"&&!s.ship)return false;if(filt==="wip"&&(s.ship||!isD(et(p,"corte").real)))return false;return !q||[p.codigo,p.descricao,p.cliente,p.projeto,p.programacao].join(" ").toLowerCase().includes(q)});
+ let rows=base.filter(p=>{const s=stat(p);if(stF){const r=isD(et(p,stF.k).real);if(stF.m==="done"?!r:r)return false}if(filt==="late"&&!s.late)return false;if(filt==="ship"&&!s.ship)return false;if(filt==="wip"&&(s.ship||!isD(et(p,"corte").real)))return false;return !q||[p.codigo,p.descricao,p.cliente,p.projeto,p.programacao].join(" ").toLowerCase().includes(q)});
  rows.sort((a,b)=>{const sa=stat(a),sb=stat(b);return (sb.late-sa.late)||(sa.ship-sb.ship)||String(a.codigo).localeCompare(String(b.codigo),"pt-BR",{numeric:true})});
- const n=rows.length;rows=rows.slice(0,shown);
+ const n=rows.length,nKg=rows.reduce((a,p)=>a+wt(p),0);rows=rows.slice(0,shown);
+ {const fl={late:"Atrasadas",wip:"Em produção",ship:"Expedidas"}[filt],parts=[];if(stF)parts.push((ST.find(x=>x[0]===stF.k)||[,""])[1]+" — "+(stF.m==="done"?"concluídas":"pendentes"));if(fl)parts.push(fl);if(q)parts.push("busca “"+q+"”");
+  $("fChip").innerHTML=parts.length?`<div class="chip"><span>Filtro: <b>${esc(parts.join(" · "))}</b> — ${nf.format(n)} peças · ${esc(kg(nKg))}</span><button type="button" id="bClrF">Limpar filtro ✕</button></div>`:""}
  $("list").innerHTML=n?rows.map(p=>{const s=stat(p);
   const cells=ST.map(([k])=>{const e=et(p,k);let c="",tx="—",sm="";
    if(isD(e.real)){c="done"+(isD(e.prev)&&e.real>e.prev?" lt":"");tx=fd(e.real);sm="real"}
@@ -798,6 +810,13 @@ $("list").addEventListener("keydown",e=>{const i=e.target.closest(".info");if(i&
 $("more").addEventListener("click",e=>{if(e.target.id==="bMore"){shown+=100;render()}});
 $("sampleBar").addEventListener("click",async e=>{if(e.target.id!=="bSmp")return;e.target.disabled=true;for(const p of items.filter(x=>x.exemplo)){try{await del(p.id)}catch(x){fail(x);break}}});
 $("q").addEventListener("input",()=>{shown=100;render()});
+function setFilt(f,keepSt){filt=f;if(!keepSt)stF=null;shown=100;for(const x of $("fil").children)x.setAttribute("aria-pressed",x.dataset.f===f);render()}
+const goList=()=>{const h=$("hdr");if(h&&h.getBoundingClientRect().top>innerHeight*.6)h.scrollIntoView({behavior:"smooth",block:"start"})};
+$("kpis").addEventListener("click",e=>{const b=e.target.closest(".kpi");if(!b)return;const f=b.dataset.f;if(f!=="all"&&filt===f&&!stF)setFilt("all");else{setFilt(f);goList()}});
+$("flow").addEventListener("click",e=>{const st=e.target.closest(".st");if(!st)return;const k=st.dataset.k,pc=+st.dataset.p||0,b=st.querySelector(".bar").getBoundingClientRect();let m;
+ if(e.clientY>=b.top&&e.clientY<=b.bottom&&e.clientX>=b.left&&e.clientX<=b.right){const hz=b.height<24,fr=hz?(e.clientX-b.left)/b.width*100:(b.bottom-e.clientY)/b.height*100;m=fr<=Math.max(pc,4)&&pc>0?"done":"pend"}else m=pc>0?"done":"pend";
+ if(pc>=100)m="done";stF=stF&&stF.k===k&&stF.m===m?null:{k,m};filt="all";for(const x of $("fil").children)x.setAttribute("aria-pressed",x.dataset.f==="all");shown=100;render();if(stF)goList()});
+$("fChip").addEventListener("click",e=>{if(e.target.id==="bClrF"){$("q").value="";setFilt("all")}});
 $("fil").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filt=b.dataset.f;shown=100;for(const x of $("fil").children)x.setAttribute("aria-pressed",x===b);render()});
 $("bNew").onclick=()=>openPc(null);
 $("fCli").onchange=e=>setSel("cli",e.target.value);$("fPrj").onchange=e=>setSel("prj",e.target.value);$("fPrg").onchange=e=>setSel("prg",e.target.value);
