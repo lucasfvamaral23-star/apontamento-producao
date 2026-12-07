@@ -114,7 +114,7 @@
       R(x, y, kw, 52, hero ? C.navy : C.white, { bc: hero ? C.navy : C.line, bw: 0.8 }); R(x, y, 3, 52, hero ? hex("#ff3030") : warn && late ? C.red : C.navy);
       T(l.toUpperCase(), x+10, y+8, 6.6, { b:1, c: hero ? hex("#b8bbf0") : C.mut }); T(v, x+10, y+19, 17, { b:1, c: hero ? C.white : warn && late ? C.red : C.ink, max: kw-16 }); T(s, x+10, y+40, 6.6, { c: hero ? hex("#c9ccf4") : C.mut, max: kw-16 }); });
     const lw = 470; card(M, 130, lw, 300, "Avanço por etapa", "peças e peso concluídos (data real)");
-    table(M+8, 152, [{h:"Etapa",w:112},{h:"Peças",w:60,al:"r"},{h:"Peso concl.",w:58,al:"r"},{h:"% do peso",w:116},{h:"Saldo",w:54,al:"r"},{h:"Atrasadas",w:54,al:"r"}],
+    table(M+8, 152, [{h:"Etapa",w:106},{h:"Peças",w:74,al:"r"},{h:"Peso concl.",w:56,al:"r"},{h:"% do peso",w:110},{h:"Saldo",w:54,al:"r"},{h:"Atrasadas",w:54,al:"r"}],
       S.map(x => [{ t:x.n, b:1, s:"peso "+PESO_ET[x.k]+"% · "+(ENC[x.k]?"Enc. "+ENC[x.k]:"Qualidade") }, nf0.format(x.dn)+" / "+nf0.format(nP), kg(x.dk), { bar: pct(x.dk,tot) }, kg(Math.max(0,tot-x.dk)), x.ln ? { t: nf0.format(x.ln)+" pç", c:C.red, b:1 } : dash()]), { rh: 28 });
     const rx = M+lw+10, rw = W-M-rx; card(rx, 130, rw, 300, "Situação do peso", "por estágio da peça");
     { const cx = rx + 78, cy = H - 260, r1 = 54, r2 = 36; const segs = [[shipK,C.navy,"Expedido",shipN],[wipK,C.mid,"Em produção",wip],[nIniK,C.pale,"Não iniciado",nIni]]; let a0 = -Math.PI/2;
