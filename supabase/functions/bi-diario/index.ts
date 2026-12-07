@@ -13,14 +13,18 @@
 // Teste manual (envia só para um endereço):  POST .../functions/v1/bi-diario?para=voce@empresa.com.br
 // Envio a todos:                              POST .../functions/v1/bi-diario
 
+import * as PDFLib from "https://esm.sh/pdf-lib@1.17.1";
+import { encodeBase64 } from "jsr:@std/encoding@1/base64";
+
 const APP = "https://lucasfvamaral23-star.github.io/apontamento-producao/";
 const env = (k: string) => Deno.env.get(k) ?? "";
 
-async function carregarGerador() {
-  const src = await (await fetch(APP + "bi-email.js?t=" + Date.now())).text();
+// carrega os geradores publicados junto com o app (bi-email.js e bi-pdf.js)
+async function carregar(arquivo: string) {
+  const src = await (await fetch(APP + arquivo + "?t=" + Date.now())).text();
   const g: Record<string, unknown> = {};
   new Function("globalThis", src.replace(/typeof globalThis !== "undefined" \? globalThis : this/, "globalThis"))(g);
-  return g.biEmail as (p: unknown[], o: Record<string, string>) => { assunto: string; html: string; resumo: string };
+  return g;
 }
 
 async function todasAsPecas() {
@@ -57,19 +61,26 @@ Deno.serve(async (req) => {
     if (!env("BI_TOKEN") || req.headers.get("x-bi-token") !== env("BI_TOKEN")) return new Response("não autorizado", { status: 401 });
     if (!env("RESEND_API_KEY")) return new Response("falta o segredo RESEND_API_KEY", { status: 500 });
     const para = new URL(req.url).searchParams.get("para");
-    const biEmail = await carregarGerador();
+    const biEmail = (await carregar("bi-email.js")).biEmail as (p: unknown[], o: Record<string, string>) => { assunto: string; html: string; resumo: string };
+    const biPdf = (await carregar("bi-pdf.js")).biPdf as (L: unknown, p: unknown[], o: Record<string, unknown>) => Promise<Uint8Array>;
     const pecas = await todasAsPecas();
-    const { assunto, html, resumo } = biEmail(pecas, { hoje: hojeBR(), appUrl: APP });
+    const hoje = hojeBR();
+    const { assunto, html, resumo } = biEmail(pecas, { hoje, appUrl: APP });
+    // PDF do dashboard completo (4 páginas A4), gerado na hora do envio
+    const logoPng = new Uint8Array(await (await fetch(APP + "logo.png")).arrayBuffer());
+    const pdf = await biPdf(PDFLib, pecas, { hoje, logoPng });
+    const anexo = { filename: `Dashboard_Producao_Enigma_${hoje}.pdf`, content: encodeBase64(pdf) };
     const lista = para ? [para.toLowerCase()] : await destinatarios();
     const from = env("BI_FROM") || "BI Enigma <onboarding@resend.dev>";
-    // um e-mail por destinatário (ninguém vê o endereço dos outros), em lotes de 100
+    // um e-mail por destinatário (ninguém vê o endereço dos outros), com o PDF anexo; respeita o limite de 2 envios/s do Resend
     const enviados: string[] = [], falhas: string[] = [];
-    for (let i = 0; i < lista.length; i += 100) {
-      const lote = lista.slice(i, i + 100).map((to) => ({ from, to: [to], subject: (para ? "[TESTE] " : "") + assunto, html, text: resumo + "\n\n" + APP }));
-      const r = await fetch("https://api.resend.com/emails/batch", { method: "POST", headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}`, "Content-Type": "application/json" }, body: JSON.stringify(lote) });
-      if (r.ok) enviados.push(...lista.slice(i, i + 100)); else falhas.push(`${r.status} ${await r.text()}`);
+    for (const to of lista) {
+      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to: [to], subject: (para ? "[TESTE] " : "") + assunto, html, text: resumo + "\n\nDashboard completo em PDF anexo.\n" + APP, attachments: [anexo] }) });
+      if (r.ok) enviados.push(to); else falhas.push(`${to}: ${r.status} ${await r.text()}`);
+      await new Promise((ok) => setTimeout(ok, 600));
     }
-    return Response.json({ ok: falhas.length === 0, pecas: pecas.length, assunto, enviados: enviados.length, destinatarios: enviados, falhas });
+    return Response.json({ ok: falhas.length === 0, pecas: pecas.length, assunto, pdf_kb: Math.round(pdf.length / 1024), enviados: enviados.length, destinatarios: enviados, falhas });
   } catch (e) {
     return Response.json({ ok: false, erro: String((e as Error)?.message ?? e) }, { status: 500 });
   }

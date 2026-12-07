@@ -116,7 +116,7 @@ ${tbl(`<tr>${th("Semana")}${th("")}${th("Avanço","right")}${th("Soldado","right
 ${h2("Maiores programações","10 maiores por peso")}
 ${tbl(`<tr>${th("Programação")}${th("Peças","right")}${th("Peso","right")}${th("")}${th("Avanço","right")}${th("Exped.","right")}${th("Atras.","right")}</tr>`, pRows)}
 <tr><td align="center" style="padding:28px 28px 8px"><table role="presentation" align="center" cellpadding="0" cellspacing="0"><tr><td style="background:${RED};border-radius:10px;padding:13px 26px"><a href="${esc(appUrl)}" style="color:#ffffff;font:700 14px Arial,sans-serif;text-decoration:none">Abrir o app de apontamento</a></td></tr></table>
- <div style="font:12px Arial,sans-serif;color:${MUT};margin-top:8px">No app, o botão <b>Imprimir dashboard</b> gera a versão completa em PDF.</div></td></tr>
+ <div style="font:12px Arial,sans-serif;color:${MUT};margin-top:8px">O <b>dashboard completo em PDF</b> (4 páginas) segue anexo a este e-mail.</div></td></tr>
 <tr><td style="padding:18px 28px 24px;border-top:1px solid ${LINE}"><div style="font:11px/1.5 Arial,sans-serif;color:#8a8eab">Avanço físico ponderado pelo peso de cada peça e pelo peso de cada etapa: ${ST.map(([k])=>k.replace("_"," ")).map((n,i)=>ST[i][1]+" "+PESO_ET[ST[i][0]]+"%").join(" · ")}. Atrasada = etapa com data prevista vencida e sem data real. Mensagem automática do app de Apontamento de Produção — Enigma Serviços LTDA.</div></td></tr>
 </table></td></tr></table></body></html>`;
     /* compatibilidade com Outlook (motor do Word): fontes por extenso e fundos também como bgcolor */

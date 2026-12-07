@@ -53,7 +53,7 @@ Hospedagem: **GitHub Pages** (site) + **Supabase** (banco, login, arquivos e tem
 
 ## BI de Produção por e-mail (automático)
 
-Todo dia útil às 7h30 (Brasília) o Supabase gera o BI (o mesmo gerador `bi-email.js`) e envia, pelo Resend, para todos os usuários cadastrados em Authentication → Users.
+Todo dia útil às 7h30 (Brasília) o Supabase gera o BI (`bi-email.js`) e o dashboard completo em PDF anexo (`bi-pdf.js`, 4 páginas A4) e envia, pelo Resend, para todos os usuários cadastrados em Authentication → Users.
 
 1. **Resend** (resend.com): crie a conta, em *Domains* adicione `enigmaindustria.com.br` e cadastre no DNS os registros que ele mostrar; em *API Keys* crie uma chave (Sending access).
 2. **Supabase → Edge Functions**: publique `supabase/functions/bi-diario/index.ts` com o nome `bi-diario` e **desligue “Verify JWT”** (a função confere o próprio token).
