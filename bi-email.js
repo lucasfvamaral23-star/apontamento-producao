@@ -24,16 +24,12 @@
   const fd = s => s.slice(8,10)+"/"+s.slice(5,7);
   const pct = (a,b) => b ? a/b*100 : 0;
 
-  function biEmail(pecas, op) {
+  function biModel(pecas, op) {
     op = op || {};
     const hoje = op.hoje || iso(new Date()), cm = hoje.slice(0,7), wk0 = monday(hoje);
     const appUrl = op.appUrl || "https://lucasfvamaral23-star.github.io/apontamento-producao/";
     const base = (pecas||[]).filter(p => p && !p.exemplo);
     const tot = base.reduce((a,p)=>a+wt(p),0), nP = base.length;
-    const nf1 = new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1}), nf0 = new Intl.NumberFormat("pt-BR",{maximumFractionDigits:0});
-    const nf2 = new Intl.NumberFormat("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:2});
-    const kg = v => tot >= 10000 ? nf2.format(v/1000)+" t" : nf1.format(v)+" kg";
-    const pf = v => nf1.format(v)+"%";
     const escopo = op.escopo || (() => { const u = [...new Set(base.map(p => (p.cliente||"")+" › "+(p.projeto||"")))]; return u.length>2 ? u.length+" projetos" : u.join(" · "); })();
 
     /* ---- cálculos ---- */
@@ -57,6 +53,14 @@
     /* gargalo: etapa (de produção) com mais peso parado esperando por ela */
     let garg = null; { const used = ST.filter(([k]) => S.find(x=>x.k===k).dn>0); for (let i=1;i<used.length;i++) { const [k,n] = used[i], prevK = used[i-1][0]; let w=0; for (const p of base) if (isD(et(p,prevK).real) && !isD(et(p,k).real)) w+=wt(p); if (!garg || w>garg.w) garg = {k,n,w}; } }
 
+    return {hoje,cm,wk0,appUrl,tot,nP,escopo,S,fis,late,lateK,ship,shipK,wip,wipK,months,weeks,AM,AW,SE,progs,garg};
+  }
+  function biRender(m) {
+    const {hoje,cm,wk0,appUrl,tot,nP,escopo,S,fis,late,lateK,ship,shipK,wip,wipK,months,weeks,AM,AW,SE,progs,garg} = m;
+    const nf1 = new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1}), nf0 = new Intl.NumberFormat("pt-BR",{maximumFractionDigits:0});
+    const nf2 = new Intl.NumberFormat("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:2});
+    const kg = v => tot >= 10000 ? nf2.format(v/1000)+" t" : nf1.format(v)+" kg";
+    const pf = v => nf1.format(v)+"%";
     /* ---- peças de layout ---- */
     const bar = (v, c) => { const w = Math.max(0, Math.min(100, v)); return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${w>0?`<td width="${w.toFixed(0)}%" style="background:${c||NAVY};height:8px;font-size:0;line-height:0;border-radius:4px">&nbsp;</td>`:""}${w<100?`<td style="background:#e6e8f3;height:8px;font-size:0;line-height:0;border-radius:4px">&nbsp;</td>`:""}</tr></table>`; };
     const h2 = (t, sub) => `<tr><td style="padding:26px 28px 8px"><div style="font:700 17px/1.2 Arial,Helvetica,sans-serif;color:${NAVY}">${t}</div>${sub?`<div style="font:12px/1.4 Arial,Helvetica,sans-serif;color:${MUT};margin-top:3px">${sub}</div>`:""}</td></tr>`;
@@ -117,6 +121,7 @@ ${tbl(`<tr>${th("Programação")}${th("Peças","right")}${th("Peso","right")}${t
     const assunto = `BI de Produção Enigma — ${fd(hoje)}/${hoje.slice(0,4)} · avanço ${pf(fis)} · ${nf0.format(late)} peças com atraso`;
     return { assunto, html, resumo: prev };
   }
-  if (typeof module !== "undefined" && module.exports) module.exports = { biEmail };
-  root.biEmail = biEmail;
+  const biEmail = (pecas, op) => biRender(biModel(pecas, op));
+  if (typeof module !== "undefined" && module.exports) module.exports = { biEmail, biModel, biRender };
+  root.biEmail = biEmail; root.biModel = biModel; root.biRender = biRender;
 })(typeof globalThis !== "undefined" ? globalThis : this);
