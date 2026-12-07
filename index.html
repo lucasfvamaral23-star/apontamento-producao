@@ -151,6 +151,7 @@ body{background:var(--bg2)}
 .flow{background:#ffffff0a;border:1px solid #ffffff1c;border-radius:var(--rad);padding:16px 18px 14px;gap:12px}
 .st .nm{font-size:13px;letter-spacing:.02em;color:#c8cbff}
 .st .bar{background:#ffffff12;border-radius:8px}
+.st .enc{font:600 11px/1.2 Barlow,sans-serif;color:#ff9c9c;letter-spacing:.02em;margin:-2px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st .enc.q{color:#9ea3e8}
 .st .bar i{background:linear-gradient(180deg,#ff6262,#e00000);border-radius:6px 6px 0 0}
 button.kpi{text-align:left;color:inherit;font:inherit;min-height:0;cursor:pointer;width:100%}
 .kpi:hover{border-color:#ffffff66;filter:none;background:linear-gradient(180deg,#ffffff1f,#ffffff0d)}
@@ -393,6 +394,9 @@ dialog{border-radius:18px;overflow:hidden}
 <script>
 {
 const ST=[["corte","Corte"],["montagem","Montagem"],["dimensional","Inspeção dimensional"],["solda","Solda"],["insp_solda","Inspeção de solda"],["acabamento","Acabamento"],["pintura","Jato e pintura"],["insp_pintura","Inspeção de pintura"],["expedicao","Expedição"]];
+/* setores da fábrica e encarregados (as inspeções ficam com a Qualidade) */
+const SETORES=[["Corte","Eliel",["corte"]],["Montagem","Rodrigo",["montagem"]],["Solda","Sebastião",["solda"]],["Acabamento e Pintura","Leandro",["acabamento","pintura"]],["Expedição","José Luis",["expedicao"]]];
+const ENC={};for(const [st,nm,ks] of SETORES)for(const k of ks)ENC[k]={setor:st,enc:nm};
 const SHORT={corte:"Corte",montagem:"Montagem",dimensional:"Insp. dimens.",solda:"Solda",insp_solda:"Insp. solda",acabamento:"Acabamento",pintura:"Jato e pintura",insp_pintura:"Insp. pintura",expedicao:"Expedição"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -460,7 +464,7 @@ function render(){
  const nU=base.reduce((s,p)=>s+(Number(p.qtd)||1),0);
  $("kpis").innerHTML=[[nf.format(base.length),"peças programadas",nU!==base.length?nf.format(nU)+" unidades":"na seleção atual","","all"],[kg(tot),"peso total","programado","","all"],[tot?Math.round(ship/tot*100)+"%":"—","do peso expedido",kg(ship)+" · "+nf.format(shipN)+" peças","","ship"],[nf.format(wip),"em produção",kg(wipK)+" em processo","","wip"],[nf.format(lateN),"com etapa atrasada",lateN?kg(lateK)+" em atraso":"tudo em dia",lateN?"warn":"","late"]].map(([v,l,sub,c,f],i)=>`<button type="button" class="kpi ${c||""}${filt===f&&!stF&&(f!=="all"||i===0)?" on":""}" data-f="${f}" title="Mostrar na lista: ${l}"><b>${esc(v)}</b><span>${l}</span><small>${esc(sub)}</small></button>`).join("");
  $("flow").innerHTML=ST.map(([k,n])=>{let d=0,dn=0;for(const p of base)if(isD(et(p,k).real)){d+=wt(p);dn++}const pc=tot?Math.round(d/tot*100):0,on=stF&&stF.k===k?" on "+stF.m:"";
-  return`<div class="st${on}" data-k="${k}" data-p="${tot?d/tot*100:0}" title="${esc(n)} — clique na parte vermelha para ver as ${dn} peças concluídas; na parte azul, as ${base.length-dn} pendentes"><div class="nm">${n}</div><div class="bar"><i style="height:${pc}%;--p:${pc}%"></i></div><div class="pc">${pc}%</div><div class="kg">${tot>=10000?nf.format(d/1000)+" t":kg(d)}</div></div>`}).join("");
+  return`<div class="st${on}" data-k="${k}" data-p="${tot?d/tot*100:0}" title="${esc(n)} — clique na parte vermelha para ver as ${dn} peças concluídas; na parte azul, as ${base.length-dn} pendentes"><div class="nm">${n}</div>${ENC[k]?`<div class="enc">Enc. ${esc(ENC[k].enc)}</div>`:`<div class="enc q">Qualidade</div>`}<div class="bar"><i style="height:${pc}%;--p:${pc}%"></i></div><div class="pc">${pc}%</div><div class="kg">${tot>=10000?nf.format(d/1000)+" t":kg(d)}</div></div>`}).join("");
  $("hdr").innerHTML="<div>Peça</div>"+ST.map(([k])=>`<div>${SHORT[k]}</div>`).join("");
  const q=$("q").value.trim().toLowerCase();
  let rows=base.filter(p=>{const s=stat(p);if(stF){const r=isD(et(p,stF.k).real);if(stF.m==="done"?!r:r)return false}if(filt==="late"&&!s.late)return false;if(filt==="ship"&&!s.ship)return false;if(filt==="wip"&&(s.ship||!isD(et(p,"corte").real)))return false;return !q||[p.codigo,p.descricao,p.cliente,p.projeto,p.programacao].join(" ").toLowerCase().includes(q)});
@@ -730,20 +734,22 @@ function dashHtml(base,escopo){
  /* programações */
  const gp=new Map();for(const p of base){const key=p.programacao||"(sem programação)";let r=gp.get(key);if(!r){r={n:0,u:0,kg:0,e:0,ship:0,late:0,proj:p.projeto||""};gp.set(key,r)}
   const W=wt(p),s=stat(p);r.n++;r.u+=Number(p.qtd)||1;r.kg+=W;for(const [k] of ST)if(isD(et(p,k).real))r.e+=W*PESO_ET[k]/100;if(s.ship)r.ship+=W;if(s.late)r.late++}
- let progs=[...gp.entries()].sort((a,b)=>b[1].kg-a[1].kg);const restN=Math.max(0,progs.length-20);
- if(restN){const rest=progs.slice(20).reduce((o,[,r])=>{for(const k of ["n","u","kg","e","ship","late"])o[k]+=r[k];return o},{n:0,u:0,kg:0,e:0,ship:0,late:0,proj:""});progs=progs.slice(0,20).concat([["Demais "+restN+" programações",rest]])}
+ let progs=[...gp.entries()].sort((a,b)=>b[1].kg-a[1].kg);const restN=Math.max(0,progs.length-14);
+ if(restN){const rest=progs.slice(14).reduce((o,[,r])=>{for(const k of ["n","u","kg","e","ship","late"])o[k]+=r[k];return o},{n:0,u:0,kg:0,e:0,ship:0,late:0,proj:""});progs=progs.slice(0,14).concat([["Demais "+restN+" programações",rest]])}
  const bar=(v,cls)=>`<div class="hb${cls?" "+cls:""}"><i style="width:${Math.max(0,Math.min(100,v)).toFixed(1)}%"></i></div>`;
+ const wk0=monday(t),SE=SETORES.map(([st,nm,ks])=>{let dn=0,dk=0,ln=0,lk=0,wK=0,wN=0,mK=0,mN=0;for(const p of base){const W=wt(p),rs=ks.map(k=>et(p,k).real),all=rs.every(isD);if(all){dn++;dk+=W;const last=rs.sort().pop();if(last>=wk0){wK+=W;wN++}if(last.slice(0,7)===cm){mK+=W;mN++}}if(ks.some(k=>{const e=et(p,k);return !isD(e.real)&&isD(e.prev)&&e.prev<t})){ln++;lk+=W}}return{st,nm,ks,dn,dk,ln,lk,wK,wN,mK,mN}});
+ const seRows=SE.map(x=>{const pp=pct(x.dk,tot);return`<tr><th>${esc(x.st)}<small>${x.ks.map(k=>SHORT[k]).join(" + ")}</small></th><td><b>${esc(x.nm)}</b></td><td>${nf.format(x.dn)} / ${nf.format(nP)}</td><td><div class="bc">${bar(pp)}<b>${pf(pp)}</b></div></td><td>${esc(kg(Math.max(0,tot-x.dk)))}<small>${nf.format(nP-x.dn)} pç</small></td><td>${x.ln?`<span class="lt">${x.ln} pç · ${esc(kg(x.lk))}</span>`:'<span class="z">—</span>'}</td><td>${x.wN?`${esc(kg(x.wK))}<small>${x.wN} pç</small>`:'<span class="z">—</span>'}</td><td>${x.mN?`${esc(kg(x.mK))}<small>${x.mN} pç</small>`:'<span class="z">—</span>'}</td></tr>`}).join("");
  const kpi=(v,l,sub,c)=>`<div class="k${c?" "+c:""}"><span>${l}</span><b>${esc(v)}</b><small>${sub}</small></div>`;
  const cellKg=(r,k)=>r.kg[k]?`<b>${esc(kg(r.kg[k]))}</b> <small>${r.n[k]} pç</small>`:`<span class="z">—</span>`;
  const perTable=(keys,lab,A,P)=>{const tr=keys.map(x=>{const r=A[x];return`<tr${x===(lab===wLab?monday(t):cm)?' class="cur"':""}><th>${esc(lab(x))}</th>${ST.map(([k])=>`<td>${cellKg(r,k)}</td>`).join("")}<td class="ft"><b>${pf(pct(r.e,tot))}</b>${hasPrev?` <small>prev. ${pf(pct(P[x].e,tot))}</small>`:""}</td></tr>`}).join("");
   const sm={e:0,kg:{},n:{}};for(const x of keys){const r=A[x];sm.e+=r.e;for(const [k] of ST){sm.kg[k]=(sm.kg[k]||0)+(r.kg[k]||0);sm.n[k]=(sm.n[k]||0)+(r.n[k]||0)}}
-  return `<table class="tb mt"><thead><tr><th>Período</th>${ST.map(([k])=>`<th>${SHORT[k]}</th>`).join("")}<th>Avanço físico</th></tr></thead><tbody>${tr}</tbody><tfoot><tr><th>Total do período</th>${ST.map(([k])=>`<td>${cellKg(sm,k)}</td>`).join("")}<td class="ft"><b>${pf(pct(sm.e,tot))}</b></td></tr></tfoot></table>`};
+  return `<table class="tb mt"><thead><tr><th>Período</th>${ST.map(([k])=>`<th>${SHORT[k]}${ENC[k]?`<small>${esc(ENC[k].enc)}</small>`:""}</th>`).join("")}<th>Avanço físico</th></tr></thead><tbody>${tr}</tbody><tfoot><tr><th>Total do período</th>${ST.map(([k])=>`<td>${cellKg(sm,k)}</td>`).join("")}<td class="ft"><b>${pf(pct(sm.e,tot))}</b></td></tr></tfoot></table>`};
  const hl=(r,lbl)=>`<div class="hl"><div><span>${lbl}</span><b>+${pf(pct(r.e,tot))}</b><small>avanço físico</small></div>${[["corte","cortados"],["solda","soldados"],["pintura","pintados"],["expedicao","expedidos"]].map(([k,l])=>`<div><span>${SHORT[k]}</span><b>${esc(kg(r.kg[k]||0))}</b><small>${r.n[k]||0} peças ${l}</small></div>`).join("")}</div>`;
  const mBars=mk.filter(m=>m<=cm),wBars=wk;
  const logo=new URL("logo.png",location.href).href,gen=new Date().toLocaleString("pt-BR",{dateStyle:"long",timeStyle:"short"});
  const head=(tt,sub,pg)=>`<header class="hd"><img src="${esc(logo)}" alt="Enigma Serviços"><div class="ht"><h1>${tt}</h1><p>${esc(escopo)}</p></div><div class="hm"><b>${sub}</b><span>Gerado em ${esc(gen)}</span><span>Página ${pg} de 4</span></div></header>`;
  const foot=`<footer>Avanço físico ponderado pelo peso (kg) de cada peça e pelo peso de cada etapa: ${ST.map(([k])=>SHORT[k]+" "+PESO_ET[k]+"%").join(" · ")}. Peso = peso unitário × quantidade. Atrasada = etapa com data prevista vencida e sem data real. Enigma Serviços LTDA · Apontamento de produção.</footer>`;
- const stRows=S.map(x=>{const p=pct(x.dk,tot);return`<tr><th>${esc(x.n)}<small>peso ${PESO_ET[x.k]}%</small></th><td>${x.dn} / ${nP}</td><td>${esc(kg(x.dk))}</td><td><div class="bc">${bar(p)}<b>${pf(p)}</b></div></td><td>${esc(kg(Math.max(0,tot-x.dk)))}</td><td>${x.ln?`<span class="lt">${x.ln} pç · ${esc(kg(x.lk))}</span>`:'<span class="z">—</span>'}</td></tr>`}).join("");
+ const stRows=S.map(x=>{const p=pct(x.dk,tot);return`<tr><th>${esc(x.n)}<small>peso ${PESO_ET[x.k]}% · ${ENC[x.k]?"Enc. "+esc(ENC[x.k].enc):"Qualidade"}</small></th><td>${x.dn} / ${nP}</td><td>${esc(kg(x.dk))}</td><td><div class="bc">${bar(p)}<b>${pf(p)}</b></div></td><td>${esc(kg(Math.max(0,tot-x.dk)))}</td><td>${x.ln?`<span class="lt">${x.ln} pç · ${esc(kg(x.lk))}</span>`:'<span class="z">—</span>'}</td></tr>`}).join("");
  const pgRows=progs.map(([k,r])=>{const f=pct(r.e,r.kg),s=pct(r.ship,r.kg);return`<tr><th>${esc(k)}${r.proj&&!sel.prj?`<small class="in">${esc(r.proj)}</small>`:""}</th><td>${r.n}${r.u!==r.n?` <small>(${r.u} un)</small>`:""}</td><td>${esc(kg(r.kg))}</td><td>${esc(kg(r.e))}</td><td><div class="bc">${bar(f)}<b>${pf(f)}</b></div></td><td>${pf(s)}</td><td>${r.late?`<span class="lt">${r.late}</span>`:'<span class="z">—</span>'}</td></tr>`}).join("");
  const donut=(()=>{const R=54,C=2*Math.PI*R,segs=[[shipK,"#00007f","Expedido"],[wipK,"#6a6ae0","Em produção"],[nIniK,"#d9dbec","Não iniciado"]];let off=0,g="";
   for(const [v,c] of segs){const L=tot?v/tot*C:0;if(L>0)g+=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${c}" stroke-width="18" stroke-dasharray="${Math.max(0,L-2)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;off+=L}
@@ -774,7 +780,7 @@ h2{margin:0 0 1.8mm;font:700 15px/1.2 "Exo 2",sans-serif;color:#00007f;display:f
 .two.m{grid-template-columns:1.25fr 1fr}.card{border:1px solid #dcdeeb;border-radius:10px;padding:3mm 4mm}
 .tb{width:100%;border-collapse:collapse;font-size:11px;line-height:1.2}
 .tb th,.tb td{padding:.55mm 1.8mm;border-bottom:1px solid #eceef6;text-align:right;white-space:nowrap;vertical-align:middle}
-.tb thead th{font:700 9.5px Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#575c7a;border-bottom:1.5px solid #00007f;text-align:right}
+.tb thead th small{text-transform:none;letter-spacing:0;font-weight:500;color:#8a8eab}.tb thead th{font:700 9.5px Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#575c7a;border-bottom:1.5px solid #00007f;text-align:right}
 .tb thead th:first-child,.tb tbody th,.tb tfoot th{text-align:left}
 .tb tbody th{font:600 11.5px "Barlow Condensed",sans-serif;color:#0b0b3c}.tb th small.in{display:inline;margin-left:6px}.tb th small{display:block;font:500 9.5px Barlow,sans-serif;color:#8a8eab}
 .tb tfoot th,.tb tfoot td{border-top:1.5px solid #0b0b3c;border-bottom:0;font-weight:700;background:#f5f5fb}
@@ -786,7 +792,7 @@ h2{margin:0 0 1.8mm;font:700 15px/1.2 "Exo 2",sans-serif;color:#00007f;display:f
 .dn{display:flex;align-items:center;gap:5mm}.dn ul{list-style:none;margin:0;padding:0;display:grid;gap:2.5mm;flex:1}
 .dn li{display:grid;grid-template-columns:12px 1fr auto;column-gap:7px;align-items:center}.dn li i{width:12px;height:12px;border-radius:3px}.dn li b{font:700 15px "Barlow Condensed",sans-serif;white-space:nowrap}.dn li span{white-space:nowrap}.dn li small{grid-column:2/4;color:#575c7a;font-size:10px}
 .dv{font:700 26px "Barlow Condensed",sans-serif;fill:#00007f}.dc{font:600 9px Barlow,sans-serif;fill:#575c7a;letter-spacing:.06em;text-transform:uppercase}
-.ch svg{width:100%;height:auto;max-height:34mm;display:block;margin:0 auto}
+.ch svg{width:100%;height:auto;max-height:30mm;display:block;margin:0 auto}
 .gr{stroke:#e6e7f1;stroke-width:1}.gr.b0{stroke:#9a9db8}.ax{font:500 11px Barlow,sans-serif;fill:#6b6f8e}.dl{font:700 12px Barlow,sans-serif;fill:#0b0b3c}path.cur{fill:#00007f}
 .lg{display:flex;gap:16px;font-size:11px;color:#575c7a;margin:0 0 1mm}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:18px;height:0;border-top:2.5px solid}
 .hl{display:grid;grid-template-columns:1.2fr repeat(4,1fr);gap:3mm}.hl>div{border:1px solid #dcdeeb;border-radius:10px;padding:1.8mm 3.5mm;background:#f7f7fc}.hl>div:first-child{background:linear-gradient(160deg,#00007f,#00004a);color:#fff;border-color:#00007f}
@@ -804,7 +810,9 @@ footer{margin-top:auto;padding-top:2mm;line-height:1.3;border-top:1px solid #dcd
 <table class="tb"><thead><tr><th>Etapa</th><th>Peças</th><th>Peso concluído</th><th>% do peso</th><th>Saldo</th><th>Atrasadas</th></tr></thead><tbody>${stRows}</tbody></table></div>
 <div class="card"><h2>Situação do peso <small>por estágio da peça</small></h2>${donut}<p class="note">Expedido: peça com data real de expedição. Em produção: ao menos uma etapa apontada. Não iniciado: nenhuma etapa apontada.</p></div></div>
 ${foot}</section>
-<section class="pg">${head("Análise por programação","Avanço por programação",2)}
+<section class="pg">${head("Análise por setor e programação","Setores e programações",2)}
+<div class="card"><h2>Por setor <small>encarregado responsável · peça concluída no setor = todas as etapas do setor com data real</small></h2>
+<table class="tb"><thead><tr><th>Setor</th><th>Encarregado</th><th>Peças concluídas</th><th>% do peso</th><th>Saldo</th><th>Atrasadas</th><th>Semana atual</th><th>Mês atual</th></tr></thead><tbody>${seRows}</tbody></table></div>
 <div class="card"><h2>Por programação <small>${gp.size} programações · ordenadas por peso</small></h2>
 <table class="tb"><thead><tr><th>Programação</th><th>Peças</th><th>Peso</th><th>Peso concluído (físico)</th><th>Avanço físico</th><th>Expedido</th><th>Atrasadas</th></tr></thead><tbody>${pgRows}</tbody></table></div>
 ${foot}</section>
@@ -894,7 +902,7 @@ tfoot td{border-top:2px solid #0b0b3c;border-bottom:0;font-weight:700;background
 <tbody>${it.map((x,i)=>`<tr><td class="c">${i+1}</td><td class="t">${esc(x.codigo)}</td><td class="d">${esc(x.descricao)}</td><td>${esc(x.programacao)}</td><td class="n">${esc(x.qtd)}</td><td class="n">${f1(x.peso)}</td><td class="n"><b>${f1(x.peso*x.qtd)}</b></td></tr>`).join("")}</tbody>
 <tfoot><tr><td colspan="4">Total · ${it.length} itens</td><td class="n">${nf.format(r.qtd_total||0)}</td><td></td><td class="n">${f1(r.peso_total||0)} kg${(r.peso_total||0)>=1000?` <small>(${new Intl.NumberFormat("pt-BR",{maximumFractionDigits:3}).format((r.peso_total||0)/1000)} t)</small>`:""}</td></tr></tfoot></table>
 <div class="obs"><span>Observações</span>${esc(r.obs||"")}</div>
-<div class="ass"><div><b>Expedição — Enigma Serviços</b>Nome, assinatura e data</div><div><b>Transportadora / motorista</b>Nome, documento e assinatura</div><div><b>Recebimento — cliente</b>Nome, assinatura e data</div></div>
+<div class="ass"><div><b>Expedição — Enigma Serviços</b>Encarregado: ${esc(ENC.expedicao.enc)} · assinatura e data</div><div><b>Transportadora / motorista</b>Nome, documento e assinatura</div><div><b>Recebimento — cliente</b>Nome, assinatura e data</div></div>
 <div class="ft"><span>Romaneio Nº ${N}${r.emitente?" · emitido por "+esc(r.emitente):""}</span><span>Enigma Serviços LTDA · Apontamento de produção</span></div></div></body></html>`}
 function romOpen(w,r){w.document.open();w.document.write(romHtml(r));w.document.close()}
 const romLocal=()=>{try{return JSON.parse(localStorage.getItem("apont-romaneios")||"[]")}catch{return []}};
