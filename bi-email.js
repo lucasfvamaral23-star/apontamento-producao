@@ -51,18 +51,19 @@
       if (ST.some(([k]) => { const e = et(p,k); return !isD(e.real) && isD(e.prev) && e.prev<hoje; })) r.late++; }
     const progs = [...gp.entries()].sort((a,b)=>b[1].kg-a[1].kg).slice(0,10);
     /* gargalo: etapa (de produção) com mais peso parado esperando por ela */
-    let garg = null; { const used = ST.filter(([k]) => S.find(x=>x.k===k).dn>0); for (let i=1;i<used.length;i++) { const [k,n] = used[i], prevK = used[i-1][0]; let w=0; for (const p of base) if (isD(et(p,prevK).real) && !isD(et(p,k).real)) w+=wt(p); if (!garg || w>garg.w) garg = {k,n,w}; } }
+    let garg = null; { const used = ST.filter(([k]) => S.find(x=>x.k===k).dn >= Math.max(1, nP*0.02)); for (let i=1;i<used.length;i++) { const [k,n] = used[i], prevK = used[i-1][0]; let w=0; for (const p of base) if (isD(et(p,prevK).real) && !isD(et(p,k).real) && !isD(et(p,"expedicao").real)) w+=wt(p); if (!garg || w>garg.w) garg = {k,n,w}; } }
 
     return {hoje,cm,wk0,appUrl,tot,nP,escopo,S,fis,late,lateK,ship,shipK,wip,wipK,months,weeks,AM,AW,SE,progs,garg};
   }
-  function biRender(m) {
+  function biRender(m, o) {
+    o = o || {};
     const {hoje,cm,wk0,appUrl,tot,nP,escopo,S,fis,late,lateK,ship,shipK,wip,wipK,months,weeks,AM,AW,SE,progs,garg} = m;
     const nf1 = new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1}), nf0 = new Intl.NumberFormat("pt-BR",{maximumFractionDigits:0});
     const nf2 = new Intl.NumberFormat("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:2});
     const kg = v => tot >= 10000 ? nf2.format(v/1000)+" t" : nf1.format(v)+" kg";
     const pf = v => nf1.format(v)+"%";
     /* ---- peças de layout ---- */
-    const bar = (v, c) => { const w = Math.max(0, Math.min(100, v)); return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${w>0?`<td width="${w.toFixed(0)}%" style="background:${c||NAVY};height:8px;font-size:0;line-height:0;border-radius:4px">&nbsp;</td>`:""}${w<100?`<td style="background:#e6e8f3;height:8px;font-size:0;line-height:0;border-radius:4px">&nbsp;</td>`:""}</tr></table>`; };
+    const bar = (v, c) => { const w = Math.round(Math.max(0, Math.min(100, v))); return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${w>0?`<td width="${w}%" style="background:${c||NAVY};height:8px;font-size:0;line-height:0;border-radius:4px">&nbsp;</td>`:""}${w<100?`<td style="background:#e6e8f3;height:8px;font-size:0;line-height:0;border-radius:4px">&nbsp;</td>`:""}</tr></table>`; };
     const h2 = (t, sub) => `<tr><td style="padding:26px 28px 8px"><div style="font:700 17px/1.2 Arial,Helvetica,sans-serif;color:${NAVY}">${t}</div>${sub?`<div style="font:12px/1.4 Arial,Helvetica,sans-serif;color:${MUT};margin-top:3px">${sub}</div>`:""}</td></tr>`;
     const th = (t, al) => `<th align="${al||"left"}" style="font:700 10px Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:${MUT};padding:6px 6px;border-bottom:2px solid ${NAVY}">${t}</th>`;
     const td = (t, al, ex) => `<td align="${al||"left"}" style="font:13px/1.35 Arial,Helvetica,sans-serif;color:${INK};padding:7px 6px;border-bottom:1px solid ${LINE};${ex||""}">${t}</td>`;
@@ -81,7 +82,7 @@
     const pRows = progs.map(([k,r]) => { const f = pct(r.e,r.kg); return `<tr>${td(`<b>${esc(k)}</b>`)}${td(nf0.format(r.n),"right")}${td(esc(kg(r.kg)),"right")}${td(bar(f),"left","width:24%")}${td(`<b>${pf(f)}</b>`,"right")}${td(pf(pct(r.ship,r.kg)),"right")}${td(r.late?`<span style="color:${RED};font-weight:700">${r.late}</span>`:`<span style="color:#b9bcd3">—</span>`,"right")}</tr>`; }).join("");
 
     const dataTxt = dOf(hoje).toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
-    const logo = appUrl.replace(/\/?$/,"/")+"logo.png";
+    const logo = o.logo || appUrl.replace(/\/?$/,"/")+"logo.png";
     const prev = `Avanço físico ${pf(fis)} · ${kg(shipK)} expedidos (${pf(pct(shipK,tot))}) · ${nf0.format(late)} peças com atraso`;
 
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BI de Produção</title></head>
