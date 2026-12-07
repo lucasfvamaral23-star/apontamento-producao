@@ -51,6 +51,16 @@ Hospedagem: **GitHub Pages** (site) + **Supabase** (banco, login, arquivos e tem
 3. Preencha transporte e NF; o PDF sai em A4 paisagem com TAG, descrição, programação, quantidade e peso. Opcionalmente o app dá baixa na Expedição com a data de hoje e anota “Romaneio Nº” na observação.
 4. Para reimprimir, informe o número no rodapé da janela **Gerar romaneio**.
 
+## BI de Produção por e-mail (automático)
+
+Todo dia útil às 7h30 (Brasília) o Supabase gera o BI (o mesmo gerador `bi-email.js`) e envia, pelo Resend, para todos os usuários cadastrados em Authentication → Users.
+
+1. **Resend** (resend.com): crie a conta, em *Domains* adicione `enigmaindustria.com.br` e cadastre no DNS os registros que ele mostrar; em *API Keys* crie uma chave (Sending access).
+2. **Supabase → Edge Functions**: publique `supabase/functions/bi-diario/index.ts` com o nome `bi-diario` e **desligue “Verify JWT”** (a função confere o próprio token).
+3. **Edge Functions → Secrets**: `RESEND_API_KEY`, `BI_FROM` (ex.: `BI Enigma <bi@enigmaindustria.com.br>`), `BI_TOKEN` (uma senha longa qualquer). Opcionais: `BI_EXTRA`, `BI_EXCLUIR`.
+4. **SQL Editor**: rode `supabase/05-bi-agendamento.sql` trocando `TROQUE_PELO_BI_TOKEN` pelo mesmo `BI_TOKEN`.
+5. Teste: `POST https://<projeto>.supabase.co/functions/v1/bi-diario?para=seu@email` com o cabeçalho `x-bi-token`.
+
 ## Acessos
 
 | Papel | O que faz | Como criar |
