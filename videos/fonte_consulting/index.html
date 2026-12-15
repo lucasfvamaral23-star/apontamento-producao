@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>VDA Consulting</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:"Inter Display",Inter,sans-serif;color:#fff}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#01040d}
+.scene{position:absolute;inset:0;overflow:hidden}
+.bg{position:absolute;inset:0}
+.grid{position:absolute;inset:-200px;background-image:linear-gradient(rgba(120,170,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.06) 1px,transparent 1px);background-size:90px 90px}
+.vign{position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 50%,transparent 40%,rgba(0,0,0,.7) 100%)}
+.silver{background:linear-gradient(100deg,#9fb2cc 0%,#ffffff 35%,#c9d6e8 55%,#ffffff 70%,#8ea3c0 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.blue{background:linear-gradient(90deg,#3d8bff,#7cc4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.m{display:block;overflow:hidden;padding-bottom:.08em}
+.m>span{display:inline-block;will-change:transform}
+.lbl{font-family:Inter;font-weight:600;letter-spacing:8px;font-size:26px;color:#8fb1e0;text-transform:uppercase}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.02));border:1.5px solid rgba(170,200,255,.22);box-shadow:0 40px 120px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.15)}
+.p{position:absolute;border-radius:50%;background:#bcd6ff}
+#wipe{position:absolute;left:0;width:1080px;height:3px;background:linear-gradient(90deg,transparent,#cfe4ff 20%,#fff 50%,#cfe4ff 80%,transparent);box-shadow:0 0 30px 6px rgba(120,180,255,.7),0 0 120px 20px rgba(60,130,255,.35);opacity:0;z-index:99}
+</style></head><body><div id="stage">
+
+<!-- S1 logo -->
+<div class="scene" id="s1">
+  <div class="bg" style="background:radial-gradient(70% 45% at 50% 50%,#0f3a8f 0%,#071a46 45%,#01040d 100%)"></div>
+  <div class="grid" id="g1"></div>
+  <svg id="s1circ" width="1080" height="1920" style="position:absolute;left:0;top:0"><circle cx="540" cy="960" r="470" fill="none" stroke="rgba(150,190,255,.28)" stroke-width="2" stroke-dasharray="2954" id="c1"/><circle cx="540" cy="960" r="430" fill="none" stroke="rgba(150,190,255,.12)" stroke-width="1.5" stroke-dasharray="2702" id="c2"/></svg>
+  <div id="s1slit" style="position:absolute;left:0;top:958px;width:1080px;height:4px;background:linear-gradient(90deg,transparent,#fff,transparent);box-shadow:0 0 40px 10px rgba(120,180,255,.8)"></div>
+  <div id="s1lock" style="position:absolute;left:0;width:1080px;top:820px;display:flex;justify-content:center;align-items:center;gap:22px">
+    <div id="s1vwrap" style="position:relative;overflow:hidden"><img id="s1v" src="logo_v.png" style="height:200px;display:block"><div id="s1shine" style="position:absolute;top:-20%;height:140%;width:90px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-18deg);mix-blend-mode:overlay"></div></div>
+    <div class="m" style="padding:0"><span id="s1word" class="silver" style="font-weight:800;font-size:200px;letter-spacing:-4px;line-height:1">VDA</span></div>
+  </div>
+  <div id="s1sub" style="position:absolute;top:1060px;left:0;width:1080px;display:flex;justify-content:center;align-items:center;gap:30px">
+    <div id="s1l" style="height:2px;width:110px;background:#cfe0ff;transform-origin:right"></div>
+    <div id="s1cons" style="font-family:Inter;font-weight:500;font-size:46px;color:#fff;letter-spacing:16px;margin-right:-16px">CONSULTING</div>
+    <div id="s1r" style="height:2px;width:110px;background:#cfe0ff;transform-origin:left"></div>
+  </div>
+</div>
+
+<!-- S2 kinetic type -->
+<div class="scene" id="s2">
+  <div class="bg" style="background:radial-gradient(80% 50% at 20% 35%,#0b2a6b 0%,#03102e 50%,#01040d 100%)"></div>
+  <div class="grid" id="g2" style="opacity:.6"></div>
+  <div style="position:absolute;left:100px;top:700px;font-weight:800;font-size:132px;line-height:1.02;letter-spacing:-4px">
+    <span class="m"><span id="w1">Empresas</span></span>
+    <span class="m"><span id="w2">não crescem</span></span>
+    <span class="m" style="position:relative"><span id="w3">por <span id="acaso" style="position:relative;color:#7f93b3">acaso.<i id="strike" style="position:absolute;left:-6px;right:-6px;top:56%;height:9px;background:#3d8bff;transform-origin:left;border-radius:5px;box-shadow:0 0 20px #3d8bff"></i></span></span></span>
+    <span class="m"><span id="w4" class="silver">Crescem com</span></span>
+    <span class="m"><span id="w5" class="blue">estratégia.</span></span>
+  </div>
+  <div id="s2lbl" class="lbl" style="position:absolute;left:104px;top:620px">VDA Consulting</div>
+</div>
+
+<!-- S3 pillars -->
+<div class="scene" id="s3">
+  <div class="bg" style="background:radial-gradient(90% 50% at 50% 100%,#123f99 0%,#06184a 45%,#01040d 100%)"></div>
+  <div class="grid" id="g3" style="opacity:.5"></div>
+  <div style="position:absolute;top:380px;width:100%;text-align:center">
+    <div id="s3lbl" class="lbl">O que entregamos</div>
+    <div style="font-weight:800;font-size:96px;letter-spacing:-3px;line-height:1.05;margin-top:26px">
+      <span class="m"><span id="s3a">Consultoria &amp;</span></span>
+      <span class="m"><span id="s3b" class="silver">Gestão Empresarial</span></span>
+    </div>
+  </div>
+  <div id="cols" style="position:absolute;left:80px;right:80px;bottom:300px;height:900px;display:flex;align-items:flex-end;gap:26px"></div>
+</div>
+
+<!-- S4 method timeline -->
+<div class="scene" id="s4">
+  <div class="bg" style="background:radial-gradient(70% 50% at 80% 30%,#0c2f78 0%,#041237 50%,#01040d 100%)"></div>
+  <div class="grid" id="g4" style="opacity:.5"></div>
+  <div style="position:absolute;left:110px;top:330px">
+    <div id="s4lbl" class="lbl">Método</div>
+    <div style="font-weight:800;font-size:92px;letter-spacing:-3px;line-height:1.04;margin-top:22px">
+      <span class="m"><span id="s4a">Do diagnóstico</span></span><span class="m"><span id="s4b" class="silver">ao resultado.</span></span></div>
+  </div>
+  <div id="tl" style="position:absolute;left:150px;top:720px;width:4px;height:0;background:linear-gradient(#7cc4ff,#3d8bff 60%,rgba(61,139,255,.2));box-shadow:0 0 18px rgba(80,160,255,.7)"></div>
+  <div id="steps"></div>
+</div>
+
+<!-- S5 chart -->
+<div class="scene" id="s5">
+  <div class="bg" style="background:radial-gradient(80% 50% at 50% 55%,#0e3686 0%,#05153f 50%,#01040d 100%)"></div>
+  <div class="grid" id="g5" style="opacity:.5"></div>
+  <div style="position:absolute;top:360px;width:100%;text-align:center">
+    <div id="s5lbl" class="lbl">Gestão orientada por dados</div>
+    <div style="font-weight:800;font-size:96px;letter-spacing:-3px;line-height:1.04;margin-top:22px"><span class="m"><span id="s5a">Decisões com</span></span><span class="m"><span id="s5b" class="silver">clareza.</span></span></div>
+  </div>
+  <div id="s5card" class="glass" style="position:absolute;left:90px;top:720px;width:900px;height:640px;border-radius:44px;overflow:hidden">
+    <div style="position:absolute;left:50px;top:44px;font-family:Inter;font-size:28px;color:#9db8e0;font-weight:500">Desempenho</div>
+    <div style="position:absolute;right:50px;top:38px;display:flex;gap:12px" id="tabs"></div>
+    <svg width="900" height="640" style="position:absolute;left:0;top:0">
+      <defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d8bff" stop-opacity=".45"/><stop offset="1" stop-color="#3d8bff" stop-opacity="0"/></linearGradient>
+      <clipPath id="clipA"><rect id="clipR" x="0" y="0" width="0" height="640"/></clipPath></defs>
+      <g stroke="rgba(170,200,255,.10)" stroke-width="1.5"><line x1="50" y1="230" x2="850" y2="230"/><line x1="50" y1="340" x2="850" y2="340"/><line x1="50" y1="450" x2="850" y2="450"/><line x1="50" y1="560" x2="850" y2="560"/></g>
+      <path id="area" clip-path="url(#clipA)" fill="url(#ar)" d=""/>
+      <path id="line" fill="none" stroke="#8fd0ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 10px rgba(110,190,255,.9))" d=""/>
+      <circle id="dot" r="14" fill="#fff" style="filter:drop-shadow(0 0 16px #7cc4ff)"/>
+      <circle id="dotr" r="14" fill="none" stroke="#7cc4ff" stroke-width="3"/>
+    </svg>
+  </div>
+  <div id="kw" style="position:absolute;top:1440px;width:100%;display:flex;justify-content:center;gap:40px;font-weight:700;font-size:52px;letter-spacing:-1px"></div>
+</div>
+
+<!-- S6 final -->
+<div class="scene" id="s6">
+  <div class="bg" style="background:radial-gradient(70% 45% at 50% 48%,#1350b8 0%,#08215c 45%,#01040d 100%)"></div>
+  <div class="grid" id="g6"></div>
+  <svg width="1080" height="1920" style="position:absolute;left:0;top:0"><circle id="c6" cx="540" cy="900" r="480" fill="none" stroke="rgba(150,190,255,.3)" stroke-width="2" stroke-dasharray="3016"/></svg>
+  <div id="s6lock" style="position:absolute;left:0;width:1080px;top:720px;display:flex;justify-content:center;align-items:center;gap:20px">
+    <img src="logo_v.png" style="height:180px"><span class="silver" style="font-weight:800;font-size:180px;letter-spacing:-4px;line-height:1">VDA</span></div>
+  <div id="s6sub" style="position:absolute;top:945px;left:0;width:1080px;display:flex;justify-content:center;align-items:center;gap:26px">
+    <div style="height:2px;width:100px;background:#cfe0ff"></div><div style="font-family:Inter;font-weight:500;font-size:42px;letter-spacing:15px;margin-right:-15px">CONSULTING</div><div style="height:2px;width:100px;background:#cfe0ff"></div></div>
+  <div style="position:absolute;top:1130px;width:100%;text-align:center;font-weight:700;font-size:64px;letter-spacing:-1.5px;line-height:1.1">
+    <span class="m"><span id="s6a">Estratégia que vira</span></span><span class="m"><span id="s6b" class="blue">resultado.</span></span></div>
+  <div id="s6cta" style="position:absolute;left:250px;top:1370px;width:580px;height:118px;border-radius:60px;background:linear-gradient(90deg,#ffffff,#d6e4f7);color:#071a46;font-weight:700;font-size:40px;display:flex;align-items:center;justify-content:center;gap:16px;box-shadow:0 20px 60px rgba(60,140,255,.35)">Fale com um consultor <span style="font-size:44px">→</span></div>
+  <div id="s6url" style="position:absolute;top:1530px;width:100%;text-align:center;font-family:Inter;font-size:32px;letter-spacing:3px;color:#a8c3ea">vdaconsulting.com.br</div>
+</div>
+
+<div id="parts" style="position:absolute;inset:0;pointer-events:none;z-index:50"></div>
+<div id="wipe"></div>
+<div id="fade" style="position:absolute;inset:0;background:#000;pointer-events:none;z-index:100"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), seg=(t,a,b)=>clamp((t-a)/(b-a)), lerp=(a,b,p)=>a+(b-a)*p;
+const eo=x=>1-Math.pow(1-x,4), eio=x=>x<.5?8*x*x*x*x:1-Math.pow(-2*x+2,4)/2, ec=x=>1-Math.pow(1-x,3);
+const DUR=21;
+const S=[["s1",0],["s2",3.2],["s3",6.6],["s4",10],["s5",13.8],["s6",17]];
+const W=.75; // wipe duration
+// mask reveal helper
+const rv=(id,t,a,d=.7)=>{const p=eo(seg(t,a,a+d)); const e=$(id); e.style.transform=`translateY(${(1-p)*110}%)`; e.style.opacity=p>0?1:0;};
+// particles
+let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const P=[...Array(46)].map(()=>({x:rnd()*1080,y:rnd()*1920,s:1.5+rnd()*4,v:8+rnd()*28,o:.15+rnd()*.5,ph:rnd()*6}));
+$("parts").innerHTML=P.map((p,i)=>`<div class="p" id="p${i}" style="width:${p.s}px;height:${p.s}px"></div>`).join("");
+// pillars
+const thin=s=>`<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#cfe4ff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
+const cols=[["Estratégia",'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="#cfe4ff"/>',.62],
+ ["Finanças",'<path d="M4 19V11M10 19V6M16 19v-9M21 19H3"/>',.78],["Processos",'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a4 4 0 0 1 0 8h-4a4 4 0 0 0 0 8"/>',.9],
+ ["Pessoas",'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2.2 5 5"/>',1]];
+$("cols").innerHTML=cols.map((c,i)=>`<div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:26px">
+ <div id="ci${i}" style="opacity:0">${thin(c[1])}</div>
+ <div id="cb${i}" class="glass" style="width:100%;height:0;border-radius:28px 28px 8px 8px;position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(90,160,255,.45),rgba(30,80,200,.10))">
+  <div style="position:absolute;left:0;right:0;top:0;height:3px;background:#bfe0ff;box-shadow:0 0 20px #7cc4ff"></div></div>
+ <div id="cl${i}" style="font-family:Inter;font-weight:600;font-size:30px;color:#dbe8ff;opacity:0">${c[0]}</div></div>`).join("");
+// steps
+const steps=[["01","Diagnóstico","Raio-x completo do negócio"],["02","Planejamento","Metas, prioridades e plano de ação"],["03","Execução","Acompanhamento lado a lado"],["04","Resultados","Indicadores e melhoria contínua"]];
+$("steps").innerHTML=steps.map((s,i)=>`<div style="position:absolute;left:0;top:${760+i*240}px;width:1080px">
+ <div id="n${i}" style="position:absolute;left:128px;top:14px;width:48px;height:48px;border-radius:50%;border:3px solid #7cc4ff;background:#01040d"></div>
+ <div style="position:absolute;left:230px;top:-6px">
+  <div class="m"><span id="sn${i}" style="font-family:Inter;font-weight:600;font-size:28px;letter-spacing:6px;color:#7cc4ff">${s[0]}</span></div>
+  <div class="m"><span id="st${i}" style="font-weight:700;font-size:66px;letter-spacing:-2px">${s[1]}</span></div>
+  <div class="m"><span id="sd${i}" style="font-family:Inter;font-size:32px;color:#93abd0">${s[2]}</span></div></div></div>`).join("");
+// chart data
+const pts=[[50,520],[150,500],[250,470],[350,488],[450,420],[550,400],[650,330],[750,290],[850,200]];
+const pathD=pts.map((p,i)=>(i?"L":"M")+p[0]+" "+p[1]).join(" ");
+$("line").setAttribute("d",pathD); $("area").setAttribute("d",pathD+" L850 640 L50 640 Z");
+const LEN=$("line").getTotalLength(); $("line").style.strokeDasharray=LEN;
+$("tabs").innerHTML=["Margem","Caixa","Eficiência"].map((k,i)=>`<div id="tb${i}" style="font-family:Inter;font-size:24px;font-weight:600;padding:10px 20px;border-radius:22px;border:1.5px solid rgba(170,200,255,.25);color:#cfe0ff">${k}</div>`).join("");
+$("kw").innerHTML=["Clareza.","Controle.","Crescimento."].map((k,i)=>`<span class="m"><span id="k${i}" class="${i==2?'blue':'silver'}">${k}</span></span>`).join("");
+
+function render(t){
+  // scene stacking + wipes (bottom-to-top reveal)
+  let wipeY=-10,wipeO=0;
+  S.forEach(([id,a],i)=>{const el=$(id); const next=S[i+1];
+    const pin=i==0?1:eio(seg(t,a,a+W)); const covered=next?eio(seg(t,next[1],next[1]+W)):0;
+    el.style.zIndex=i+1; el.style.display=(t<a||covered>=1)?'none':'block';
+    el.style.clipPath=i==0?'none':`inset(${(1-pin)*100}% 0 0 0)`;
+    el.style.transform=`scale(${lerp(1,.94,covered)}) translateY(${-covered*80}px)`;
+    el.style.filter=covered>0?`brightness(${1-covered*.6})`:'none';
+    if(i>0&&pin>0&&pin<1){wipeY=1920*(1-pin);wipeO=Math.sin(pin*Math.PI)*1.2}
+  });
+  $("wipe").style.top=(wipeY-1)+"px"; $("wipe").style.opacity=clamp(wipeO);
+  $("fade").style.opacity=1-seg(t,0,.35);
+  // grids drift
+  for(let i=1;i<=6;i++){const g=$("g"+i); g.style.transform=`translate(${(t*12)%90}px,${(t*-18)%90}px) perspective(900px) rotateX(${i%2?8:-6}deg)`;}
+  // particles
+  P.forEach((p,i)=>{const e=$("p"+i); const y=((p.y-t*p.v)%1920+1920)%1920; e.style.transform=`translate(${p.x+Math.sin(t*.6+p.ph)*20}px,${y}px)`; e.style.opacity=p.o*(.6+.4*Math.sin(t*1.5+p.ph));});
+
+  // S1
+  {const ps=eio(seg(t,.2,1.0)); $("s1slit").style.transform=`scaleX(${ps})`; $("s1slit").style.opacity=1-seg(t,1.2,1.7);
+   const op=eio(seg(t,.9,1.5)); $("s1slit").style.top=(958-op*5)+"px";
+   ["c1","c2"].forEach((c,j)=>{const L=j?2702:2954; $(c).style.strokeDashoffset=L*(1-eio(seg(t,.6+j*.15,2.2+j*.15)));});
+   $("s1circ").style.transform=`rotate(${t*6}deg)`; $("s1circ").style.transformOrigin="540px 960px";
+   const pv=eo(seg(t,.9,1.7)); $("s1v").style.transform=`translateY(${(1-pv)*60}px) scale(${lerp(.85,1,pv)})`; $("s1v").style.opacity=pv; $("s1v").style.filter=`blur(${(1-pv)*12}px) drop-shadow(0 0 ${30*pv}px rgba(80,160,255,.6))`;
+   $("s1word").style.transform=`translateY(${(1-eo(seg(t,1.1,1.9)))*110}%)`;
+   $("s1word").style.backgroundPosition=`${lerp(100,-60,seg(t,1.4,3.2))}% 0`;
+   $("s1shine").style.left=lerp(-120,480,eio(seg(t,1.8,2.6)))+"px";
+   const pl=eio(seg(t,1.6,2.3)); $("s1l").style.transform=`scaleX(${pl})`; $("s1r").style.transform=`scaleX(${pl})`;
+   const pc=eo(seg(t,1.7,2.5)); $("s1cons").style.opacity=pc; $("s1cons").style.letterSpacing=lerp(34,16,pc)+"px";
+   const z=lerp(1,1.05,seg(t,1,3.4)); $("s1lock").style.transform=`scale(${z})`; $("s1sub").style.transform=`scale(${z})`;}
+  // S2
+  {const l=t-3.2; rv("w1",l,.45); rv("w2",l,.6); rv("w3",l,.75);
+   const st=eio(seg(l,1.45,1.8)); $("strike").style.transform=`scaleX(${st})`;
+   $("acaso").style.opacity=lerp(1,.55,st);
+   rv("w4",l,1.9); rv("w5",l,2.05,.8); $("w4").style.backgroundPosition=`${lerp(100,0,seg(l,1.9,3.4))}% 0`;
+   $("s2lbl").style.opacity=eo(seg(l,.3,.9)); $("s2lbl").style.letterSpacing=lerp(18,8,eo(seg(l,.3,1)))+"px";}
+  // S3
+  {const l=t-6.6; $("s3lbl").style.opacity=eo(seg(l,.35,.9)); rv("s3a",l,.45); rv("s3b",l,.6); $("s3b").style.backgroundPosition=`${lerp(100,0,seg(l,.6,2.6))}% 0`;
+   cols.forEach((c,i)=>{const p=eo(seg(l,.9+i*.15,1.9+i*.15)); $("cb"+i).style.height=(c[2]*520*p)+"px";
+     const q=eo(seg(l,1.6+i*.15,2.1+i*.15)); $("ci"+i).style.opacity=q; $("ci"+i).style.transform=`translateY(${(1-q)*30}px)`;
+     $("cl"+i).style.opacity=eo(seg(l,1.2+i*.15,1.7+i*.15));});
+   $("cols").style.transform=`perspective(1200px) rotateX(${lerp(14,4,eo(seg(l,.8,3.4)))}deg)`;}
+  // S4
+  {const l=t-10; $("s4lbl").style.opacity=eo(seg(l,.35,.9)); rv("s4a",l,.45); rv("s4b",l,.6); $("s4b").style.backgroundPosition=`${lerp(100,0,seg(l,.6,2.8))}% 0`;
+   const pl=eio(seg(l,.8,3.0)); $("tl").style.height=(pl*780)+"px";
+   steps.forEach((s,i)=>{const a=.95+i*.5; const on=seg(l,a,a+.25);
+     $("n"+i).style.background=on>0?`rgba(124,196,255,${on})`:'#01040d'; $("n"+i).style.boxShadow=`0 0 ${on*36}px rgba(124,196,255,${on})`;
+     $("n"+i).style.transform=`scale(${1+Math.sin(on*Math.PI)*.35})`;
+     rv("sn"+i,l,a); rv("st"+i,l,a+.08); rv("sd"+i,l,a+.18);});
+   $("steps").style.transform=`translateY(${lerp(30,-30,seg(l,0,3.8))}px)`;}
+  // S5
+  {const l=t-13.8; $("s5lbl").style.opacity=eo(seg(l,.35,.9)); rv("s5a",l,.45); rv("s5b",l,.6); $("s5b").style.backgroundPosition=`${lerp(100,0,seg(l,.6,2.6))}% 0`;
+   const pc=eo(seg(l,.6,1.3)); $("s5card").style.opacity=pc; $("s5card").style.transform=`translateY(${(1-pc)*80}px) perspective(1400px) rotateX(${(1-pc)*18}deg)`;
+   const pd=eio(seg(l,1.0,2.4)); $("line").style.strokeDashoffset=LEN*(1-pd); $("clipR").setAttribute("width",50+800*pd);
+   const pt=$("line").getPointAtLength(LEN*pd); $("dot").setAttribute("cx",pt.x); $("dot").setAttribute("cy",pt.y); $("dot").style.opacity=pd>0?1:0;
+   const rr=seg(l,2.4,3.2); $("dotr").setAttribute("cx",pt.x); $("dotr").setAttribute("cy",pt.y); $("dotr").setAttribute("r",14+rr*50); $("dotr").style.opacity=rr>0?1-rr:0;
+   [0,1,2].forEach(i=>{const a=seg(l,1.2+i*.12,1.5+i*.12); $("tb"+i).style.opacity=a; const act=i==Math.min(2,Math.floor(seg(l,1.6,3.0)*3));
+     $("tb"+i).style.background=act&&l>1.6?'rgba(124,196,255,.22)':'transparent'; $("tb"+i).style.borderColor=act&&l>1.6?'#7cc4ff':'rgba(170,200,255,.25)';
+     rv("k"+i,l,2.2+i*.22,.6);});}
+  // S6
+  {const l=t-17; $("c6").style.strokeDashoffset=3016*(1-eio(seg(l,.4,2.2)));
+   const pv=eo(seg(l,.25,1.1)); $("s6lock").style.opacity=pv; $("s6lock").style.filter=`blur(${(1-pv)*14}px)`; $("s6lock").style.transform=`scale(${lerp(1.15,1,pv)})`;
+   const ps=eo(seg(l,.9,1.5)); $("s6sub").style.opacity=ps; $("s6sub").style.transform=`translateY(${(1-ps)*20}px)`;
+   rv("s6a",l,1.3); rv("s6b",l,1.45);
+   const pc=eo(seg(l,1.9,2.5)); $("s6cta").style.opacity=pc; $("s6cta").style.transform=`translateY(${(1-pc)*40}px) scale(${1+Math.max(0,Math.sin((l-2.6)*3))*.025*(l>2.6)})`;
+   $("s6url").style.opacity=eo(seg(l,2.3,2.9));}
+}
+window.render=render; window.DUR=DUR; render(0);
+</script></body></html>
